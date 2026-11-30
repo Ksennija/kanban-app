@@ -1,6 +1,7 @@
 import { useBoardStore } from "../../store/boardStore";
 import { Column } from "../Column/Column";
 import { DragDropProvider } from "@dnd-kit/react";
+import { isSortable } from "@dnd-kit/react/sortable";
 import type { DragEndEvent } from "@dnd-kit/react";
 
 import styles from "./Board.module.scss";
@@ -11,16 +12,16 @@ export const Board = () => {
   const moveTask = useBoardStore((s) => s.moveTask);
 
   const handleDragEnd = (event: DragEndEvent) => {
-    const { source, target } = event.operation;
-    if (!target) return;
+    if (event.canceled) return;
 
-    const fromColumnId = source?.data?.columnId as string;
-    const toColumnId = target.id as string;
-    const taskId = source?.id as string;
+    const { source } = event.operation;
+    if (!isSortable(source)) return;
 
-    if (fromColumnId !== toColumnId) {
-      moveTask(taskId, fromColumnId, toColumnId);
-    }
+    const { index, group, initialIndex, initialGroup } = source;
+    if (group === undefined) return;
+    if (index === initialIndex && group === initialGroup) return;
+
+    moveTask(String(source.id), String(group), index);
   };
 
   return (

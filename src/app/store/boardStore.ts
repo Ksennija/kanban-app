@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ColumnType, Task } from '../types/kanban';
+import type { ColumnType } from '../types/kanban';
+import { moveTaskInColumns } from '../../utils/moveTask';
 
 interface BoardStore {
   columns: ColumnType[];
   addTask: (columnId: string, title: string) => void;
   deleteTask: (columnId: string, taskId: string) => void;
   updateTask: (columnId: string, taskId: string, title: string) => void;
-  moveTask: (taskId: string, fromColumnId: string, toColumnId: string) => void;
+  moveTask: (taskId: string, toColumnId: string, toIndex: number) => void;
 }
 
 const initialColumns: ColumnType[] = [
@@ -68,27 +69,15 @@ export const useBoardStore = create<BoardStore>()(
           ),
         })),
 
-      moveTask: (taskId, fromColumnId, toColumnId) =>
+      moveTask: (taskId, toColumnId, toIndex) =>
         set((state) => {
-          let taskToMove: Task | undefined;
-
-          const columns = state.columns.map((col) => {
-            if (col.id === fromColumnId) {
-              taskToMove = col.tasks.find((t) => t.id === taskId);
-              return { ...col, tasks: col.tasks.filter((t) => t.id !== taskId) };
-            }
-            return col;
-          });
-
-          if (!taskToMove) return state;
-
-          return {
-            columns: columns.map((col) =>
-              col.id === toColumnId
-                ? { ...col, tasks: [...col.tasks, taskToMove!] }
-                : col
-            ),
-          };
+          const columns = moveTaskInColumns(
+            state.columns,
+            taskId,
+            toColumnId,
+            toIndex
+          );
+          return columns === state.columns ? state : { columns };
         }),
     }),
     { name: 'kanban-board' }

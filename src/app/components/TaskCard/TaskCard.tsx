@@ -1,4 +1,4 @@
-import { useDraggable } from "@dnd-kit/react";
+import { useSortable } from "@dnd-kit/react/sortable";
 import { useState, useRef, useEffect } from "react";
 import { useBoardStore } from "../../store/boardStore";
 
@@ -7,17 +7,22 @@ import styles from "./TaskCard.module.scss";
 interface Props {
   taskId: string;
   columnId: string;
+  index: number;
 }
 
-export const TaskCard = ({ taskId, columnId }: Props) => {
+export const TaskCard = ({ taskId, columnId, index }: Props) => {
   const task = useBoardStore((s) =>
     s.columns.find((c) => c.id === columnId)?.tasks.find((t) => t.id === taskId)
   );
   const deleteTask = useBoardStore((s) => s.deleteTask);
   const updateTask = useBoardStore((s) => s.updateTask);
 
-  const { ref } = useDraggable({
+  const { ref, isDragging } = useSortable({
     id: taskId,
+    index,
+    group: columnId,
+    type: "item",
+    accept: "item",
     data: { columnId },
   });
 
@@ -88,7 +93,10 @@ export const TaskCard = ({ taskId, columnId }: Props) => {
   }
 
   return (
-    <div className={styles.card} ref={ref}>
+    <div
+      className={`${styles.card} ${isDragging ? styles.dragging : ""}`}
+      ref={ref}
+    >
       <span>{task.title}</span>
       <div className={styles.actions}>
         <button
