@@ -90,6 +90,31 @@ describe("saveBoard", () => {
     expect(result).toEqual({ kind: "saved" });
   });
 
+  it("asks the browser to finish the request when the page closes, when keepalive is set", async () => {
+    const fetchMock = mockFetchResponse(200, { columns });
+
+    await saveBoard(columns, { keepalive: true });
+
+    expect(fetchMock.mock.calls[0][1]?.keepalive).toBe(true);
+  });
+
+  it("does not set keepalive by default", async () => {
+    const fetchMock = mockFetchResponse(200, { columns });
+
+    await saveBoard(columns);
+
+    expect(fetchMock.mock.calls[0][1]?.keepalive).toBeUndefined();
+  });
+
+  it("leaves keepalive off for a body too large for it (about 64 kb), instead of failing", async () => {
+    const fetchMock = mockFetchResponse(200, { columns });
+    const large = [{ id: "c1", title: "A", tasks: [{ id: "t1", title: "x".repeat(70_000) }] }];
+
+    await saveBoard(large, { keepalive: true });
+
+    expect(fetchMock.mock.calls[0][1]?.keepalive).toBeUndefined();
+  });
+
   it.each([
     [400, "invalid-board"],
     [413, "payload-too-large"],
