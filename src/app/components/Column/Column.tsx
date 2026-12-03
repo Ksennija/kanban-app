@@ -13,8 +13,15 @@ export const Column = ({ columnId }: Props) => {
   const column = useBoardStore((s) => s.columns.find((c) => c.id === columnId));
   const addTask = useBoardStore((s) => s.addTask);
 
+  // dnd-kit shares one id space between cards and columns, and our seed data
+  // uses the same ids for both ('1', '2', '3'), so prefix the column's id.
+  // Low priority (1) so a hovered card wins over the column itself.
   const { ref } = useDroppable({
-    id: columnId,
+    id: `column-${columnId}`,
+    data: { columnId },
+    type: "column",
+    accept: "item",
+    collisionPriority: 1,
   });
 
   const [inputValue, setInputValue] = useState("");
@@ -37,8 +44,13 @@ export const Column = ({ columnId }: Props) => {
       <h2 className={styles.title}>{column.title}</h2>
 
       <div className={styles.tasks}>
-        {column.tasks.map((task) => (
-          <TaskCard key={task.id} taskId={task.id} columnId={columnId} />
+        {column.tasks.map((task, index) => (
+          <TaskCard
+            key={task.id}
+            taskId={task.id}
+            columnId={columnId}
+            index={index}
+          />
         ))}
       </div>
 
