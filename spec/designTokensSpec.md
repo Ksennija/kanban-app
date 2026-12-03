@@ -59,7 +59,7 @@ The landing page tokens (`--brand-mid`, `--brand-light`, `--brand-border`, `--br
 - **Font:** `--font-sans` is `"Inter", system-ui, -apple-system, "Segoe UI", sans-serif`. Base size 15px, line-height 1.5. Weights 400, 600, 700 and 800 are imported from `@fontsource/inter` in `main.scss`, so the font comes from the bundle and not from the user's machine
 - **Type scale:** `--text-xs` to `--text-3xl` for 13, 14, 15, 16, 18, 20, 24 and 30px
 - **Radii:** `--radius-sm` 9px (inputs, buttons), `--radius-md` 12px, `--radius-lg` 16px (cards), `--radius-pill` 99px
-- **Shadows:** `--shadow-card` `0 12px 32px #1a18381f`, `--shadow-popover` `0 25px 65px #1a183822`, `--shadow-button` `0 7px 16px #5a45b52b`
+- **Shadows:** `--shadow-card` `0 12px 32px #1a18381f`, `--shadow-task` `0 1px 2px #1a18381a, 0 2px 6px #1a183814` (a task card on the board: small, because a column's task list scrolls and clips what is outside it), `--shadow-popover` `0 25px 65px #1a183822`, `--shadow-button` `0 7px 16px #5a45b52b`
 - **Spacing:** a 4px-based scale, `--space-1` (4px) to `--space-8` (32px)
 - **Breakpoints:** Sass variables `$bp-sm` (430px) and `$bp-md` (700px) in `_breakpoints.scss`, kept apart from `_tokens.scss` so a component can use them without copying the `:root` block into its own CSS. A `breakpoint-down($bp)` mixin is in `_mixins.scss`
 - **Base styles:** `main.scss` holds a minimal reset and the `body`, heading and link styles. `body` uses `--font-sans`, `--ink` and `--bg`

@@ -44,6 +44,11 @@
   gap: var(--space-2);
 
   overflow-y: auto;
+
+  // The list scrolls, so it clips anything outside its box, the cards' shadows included. The padding
+  // gives them room and the negative margin keeps the cards where they were.
+  padding: var(--space-2);
+  margin: calc(-1 * var(--space-2));
 }
 
 .addTask {
