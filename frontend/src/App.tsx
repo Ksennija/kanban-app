@@ -86,7 +86,7 @@ function App() {
           <Route path="/" element={<Navigate to="/board" replace />} />
           <Route path="/signin" element={<Navigate to="/board" replace />} />
           <Route path="/signup" element={<Navigate to="/board" replace />} />
-          <Route path="/board" element={signedIn(<BoardPage />)} />
+          <Route path="/board" element={signedIn(<BoardPage user={user} />)} />
           <Route path="*" element={<ErrorPage signedIn />} />
         </Routes>
       </>

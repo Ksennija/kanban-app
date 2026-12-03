@@ -113,6 +113,31 @@ describe("App", () => {
     expect(screen.getByText("Logged in as user@example.com")).not.toBeNull();
   });
 
+  it("gives each user their own board after one signs out and another signs in", async () => {
+    localStorage.clear();
+    const OTHER_ME = { status: 200, body: { email: "other@example.com" } };
+    mockApi({
+      "GET /api/me": [LOGGED_IN_ME, OTHER_ME],
+      "POST /api/logout": [LOGOUT_OK],
+      "POST /api/login": [LOGIN_OK],
+    });
+
+    renderAt("/board");
+    await userEvent.type(
+      (await screen.findAllByPlaceholderText("New task..."))[0],
+      "First user task{Enter}",
+    );
+    expect(screen.getByText("First user task")).not.toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /sign out/i }));
+    await userEvent.type(await screen.findByLabelText(/email/i), "other@example.com");
+    await userEvent.type(screen.getByLabelText(/password/i), "ValidPass123");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByText("Create layout")).not.toBeNull();
+    expect(screen.getByText("Logged in as other@example.com")).not.toBeNull();
+    expect(screen.queryByText("First user task")).toBeNull();
+  });
+
   it("says so, and stays on the sign in page, when the login is accepted but the session cannot be read", async () => {
     mockApi({ "GET /api/me": [NOT_LOGGED_IN, NOT_LOGGED_IN], "POST /api/login": [LOGIN_OK] });
 
