@@ -2,16 +2,16 @@
 @use '../../styles/board-mixins' as *;
 
 .card {
-  background: $card-bg;
-  padding: $spacing-sm $spacing-md;
-  border-radius: $radius;
-  box-shadow: $shadow;
-  border: 1px solid $border;
+  background: var(--surface);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  color: var(--ink);
 
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: $spacing-sm;
+  gap: var(--space-2);
 
   // Lift and reveal the action buttons on hover, for devices with a mouse.
   @include hover-device {
@@ -25,24 +25,22 @@
     }
   }
 
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: transform 0.2s ease;
 }
 
 // — view mode buttons —
 
 .actions {
   display: flex;
-  gap: $spacing-xs;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
 %action-button {
   background: none;
   border: none;
-  color: $text;
-  font-size: 16px;
+  color: var(--muted-strong);
+  font-size: var(--text-md);
   line-height: 1;
   cursor: pointer;
   // Always visible and easy to tap on touch devices.
@@ -64,16 +62,16 @@
   @extend %action-button;
 
   &:hover {
-    color: #2980b9;
+    color: var(--brand);
   }
 }
 
 .deleteButton {
   @extend %action-button;
-  font-size: 18px;
+  font-size: var(--text-lg);
 
   &:hover {
-    color: #c0392b;
+    color: var(--red-text);
   }
 }
 
@@ -81,38 +79,39 @@
 
 .editInput {
   flex: 1;
-  padding: $spacing-xs $spacing-sm;
-  border: 1px solid $border;
-  border-radius: $radius;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   // 16px stops iOS from zooming in when the input is focused.
-  font-size: 16px;
+  font-size: var(--text-md);
   min-height: $tap-target;
-  background: $bg;
-  color: $text;
+  background: var(--bg);
+  color: var(--ink);
   min-width: 0;
 
   @include hover-device {
-    font-size: 14px;
+    font-size: var(--text-sm);
     min-height: 0;
   }
 
   &:focus {
     outline: none;
-    border-color: #2980b9;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--focus-ring);
   }
 }
 
 .editActions {
   display: flex;
-  gap: $spacing-xs;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
 .saveButton {
   background: none;
   border: none;
-  color: #27ae60;
-  font-size: 16px;
+  color: var(--positive);
+  font-size: var(--text-md);
   cursor: pointer;
   padding: 0 2px;
   min-width: $tap-target;
@@ -132,8 +131,8 @@
 .cancelButton {
   background: none;
   border: none;
-  color: #c0392b;
-  font-size: 18px;
+  color: var(--red-text);
+  font-size: var(--text-lg);
   cursor: pointer;
   padding: 0 2px;
   min-width: $tap-target;

@@ -50,6 +50,8 @@ Without one source of values, every new page copies and changes these numbers an
 | `--red-border` | `#e3a8a2` | Error border |
 | `--focus-ring` | `#5a45b555` | Focus outline color |
 
+The board adds one token, `--column-bg` (`#eeedf8`): the background of a board column, a step darker than `--bg` so the white task cards stand out. Everything else on the board uses the tokens above (`--surface`, `--line`, `--brand`, `--red-text`, `--positive`, `--space-N`, `--radius-*`, `--shadow-card`, `--text-*`).
+
 The landing page tokens (`--brand-mid`, `--brand-light`, `--brand-border`, `--brand-border-strong`, `--on-brand`, `--track`, `--hero-start`, `--hero-end`, `--gradient-brand`, the glass surfaces and `--backdrop`) follow the same indigo concept and are defined in `_tokens.scss`.
 
 - **Font:** `--font-sans` is `"Inter", system-ui, -apple-system, "Segoe UI", sans-serif`. Base size 15px, line-height 1.5. Weights 400, 600, 700 and 800 are imported from `@fontsource/inter` in `main.scss`, so the font comes from the bundle and not from the user's machine

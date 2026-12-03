@@ -4,26 +4,26 @@
 // Phone first: a swipeable row where each column snaps into view.
 .board {
   display: flex;
-  gap: $spacing-md;
+  gap: var(--space-4);
 
   align-items: flex-start;
 
-  padding: $spacing-md;
+  padding: var(--space-4);
 
   overflow-x: auto;
   min-height: 100vh;
   min-height: 100dvh;
 
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: $spacing-md;
+  scroll-padding-inline: var(--space-4);
   -webkit-overflow-scrolling: touch;
 
   @include scrollbar;
 
   // Tablet and up: plain scrolling row, no snapping.
   @include respond-from($bp-sm) {
-    gap: $spacing-lg;
-    padding: $spacing-lg;
+    gap: var(--space-6);
+    padding: var(--space-6);
     scroll-snap-type: none;
   }
 }
