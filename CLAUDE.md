@@ -1,6 +1,8 @@
-# App skeleton
+# Kanban
 
-A starting point for a web app with sign up, sign in and sign out, and nothing else. Copy it, rename it, and add the app's own pages and endpoints.
+A Trello-like kanban board. A user signs up and signs in, then sees a board with columns and task cards: add, edit and delete tasks, drag a task within or between columns, drag a column. The board is saved in the browser's localStorage, one board per user (key from the signed-in email). Boards are not stored in the database yet. PostgreSQL holds only users and sessions.
+
+It grew from an app skeleton (sign up, sign in, sign out, sessions), so the structure and rules below come from it.
 
 Language: TypeScript for both the frontend and the backend.
 

@@ -45,7 +45,7 @@ export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
     <main className={styles.page}>
       <Link to="/" className={styles.brand}>
         <span className={styles.logo} aria-hidden="true">
-          S
+          K
         </span>
         {APP_NAME}
       </Link>
