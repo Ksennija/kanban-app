@@ -5,6 +5,7 @@
  *   frontend/src/api/      talks to the backend (no React)
  *   frontend/src/utils/    plain functions: no React, no store, no api
  *   backend/src/routes/    talks to the browser (HTTP)
+ *   backend/src/services/  use cases: no HTTP, reach the database through db/
  *   backend/src/domain/    the rules: plain TypeScript, no HTTP, no database
  *   backend/src/db/        talks to Postgres
  *
@@ -107,10 +108,26 @@ module.exports = {
       },
     },
     {
+      name: "services-no-http",
+      severity: "error",
+      comment:
+        "A use case knows nothing about HTTP: no routes, no middleware, no Express. That keeps it testable and reusable.",
+      from: { path: "^backend/src/services/", pathNot: "\\.test\\.ts$" },
+      to: { path: ["^backend/src/(routes|middleware)/", "node_modules/express/"] },
+    },
+    {
+      name: "board-route-not-db",
+      severity: "error",
+      comment:
+        "The board route reaches the database through services/boardService. Widen this to all routes when the auth routes get services.",
+      from: { path: "^backend/src/routes/board\\.ts$" },
+      to: { path: "^backend/src/db/" },
+    },
+    {
       name: "import-route-not-db",
       severity: "error",
       comment:
-        "The import route reaches the database through services/importService. Widen this to all routes when the auth routes get services.",
+        "The import route reaches the database through services/importService. Kept from the skeleton; board-route-not-db is the live version of this rule.",
       from: { path: "^backend/src/routes/importTransactions\\.ts$" },
       to: { path: "^backend/src/db/" },
     },
