@@ -84,7 +84,7 @@ describe("NavBar when signed in", () => {
       .getAllByRole("link")
       .map((link) => link.textContent);
     expect(
-      screen.getByRole("link", { name: "My App" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Kanban" }).getAttribute("href"),
     ).toBe("/");
     expect(names).toEqual(["Board"]);
     expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();

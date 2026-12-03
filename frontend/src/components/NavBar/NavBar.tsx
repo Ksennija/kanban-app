@@ -69,7 +69,7 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
       <div ref={barRef} className={cx(styles.top, open && styles.open)}>
         <Link to="/" className={styles.brand}>
           <span className={styles.logo} aria-hidden="true">
-            S
+            K
           </span>
           {APP_NAME}
         </Link>

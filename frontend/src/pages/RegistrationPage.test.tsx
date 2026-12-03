@@ -122,10 +122,10 @@ describe("RegistrationPage", () => {
     ).toBe(false);
   });
 
-  it("shows the My App logo above the card as a link to the home page", () => {
+  it("shows the Kanban logo above the card as a link to the home page", () => {
     renderPage();
 
-    const link = screen.getByRole("link", { name: "My App" });
+    const link = screen.getByRole("link", { name: "Kanban" });
     expect(link.getAttribute("href")).toBe("/");
   });
 

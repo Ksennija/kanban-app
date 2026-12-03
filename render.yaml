@@ -3,7 +3,7 @@
 # so the session cookie stays on one address and no CORS setup is needed.
 services:
   - type: web
-    name: app-skeleton-api
+    name: kanban-app-api
     runtime: node
     # Without a plan Render picks a paid one for a Blueprint service, which needs a card.
     plan: free
@@ -30,7 +30,7 @@ services:
         sync: false
 
   - type: web
-    name: app-skeleton-web
+    name: kanban-app-web
     runtime: static
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter frontend build
     staticPublishPath: frontend/dist
@@ -42,7 +42,7 @@ services:
       # If the backend gets another address (Render may add a suffix to the name), change the destination here.
       - type: rewrite
         source: /api/*
-        destination: https://app-skeleton-api.onrender.com/api/*
+        destination: https://kanban-app-api.onrender.com/api/*
       # Page addresses such as /board are handled by React Router, not by files.
       - type: rewrite
         source: /*

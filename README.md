@@ -1,75 +1,69 @@
-# React + TypeScript + Vite
+# Kanban
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A Trello-like kanban board with sign up and sign in.
 
-Currently, two official plugins are available:
+- Add, edit and delete tasks; drag a task within or between columns; drag a column. Works on a phone (swipe between columns) and on a desktop.
+- A user signs up and signs in, then opens the board at `/board`. A signed-out visitor is sent to sign in.
+- The board is saved in the browser's localStorage, one board per user. It is not stored in the database yet.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What is in it
 
-## React Compiler
+- **Backend** (`backend/`): Node.js, Express, TypeScript, Prisma on PostgreSQL.
+  - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
+  - Passwords hashed with bcrypt, sessions stored in the database, a rate limit on login and register, `requireAuth` middleware for protected routes, `helmet`, graceful shutdown and startup warnings
+  - Tables: `User` and `session`
+- **Frontend** (`frontend/`): React, TypeScript, Vite, SCSS modules with design tokens, Zustand, dnd-kit, Jest and Testing Library.
+  - Sign in and sign up pages, a not-found page, a navigation bar, a signed-in layout and the board page at `/board`
+- **Specs** (`spec/`): feature specs, the design token spec and the test cases.
+- **Tooling:** `pnpm check:deps` (layer rules in `.dependency-cruiser.cjs`), `docker-compose.yml` for a local database, `render.yaml` for deploying on Render.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## Before you start
 
-Note: This will impact Vite dev & build performances.
+You need **Node.js 22 or newer**, **pnpm** (this is a pnpm workspace) and **a PostgreSQL database**: Docker on your computer, or a free hosted one on Supabase.
 
-## Expanding the ESLint configuration
+### Getting a database
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+**Docker:** install Docker Desktop, then from the repository root run `docker compose up -d`. It creates the database `kanban` with the user and password `kanban`, so in `backend/.env` use:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+DATABASE_URL="postgresql://kanban:kanban@localhost:5432/kanban"
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The first start also creates two empty roles (`anon` and `authenticated`, from `docker/init-roles.sql`) that the Supabase-style migration mentions. Stop it with `docker compose down` (add `-v` to delete the data).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+**Supabase:** create a free project at <https://supabase.com>, click **Connect**, choose **Session pooler** (port `5432`, host contains `pooler.supabase.com`, user `postgres.<project-ref>`) and copy the string. Replace `[YOUR-PASSWORD]` by your password (URL-encode characters like `@`). Do not use the direct host (`db.<project-ref>.supabase.co`, IPv6 only) or the transaction pooler (port 6543). Create the tables with `pnpm --filter backend exec prisma migrate deploy` instead of `prisma:migrate`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The backend tests write throwaway users to the database, so do not point them at a database whose data you care about.
+
+## Setup
+
+```bash
+pnpm install                          # installs both projects and runs `prisma generate`
+cp backend/.env.example backend/.env  # then edit it
+pnpm --filter backend prisma:migrate  # creates the tables (with Supabase: migrate deploy)
+pnpm dev                              # starts the frontend and backend together
 ```
+
+In `backend/.env` set `DATABASE_URL` and `SESSION_SECRET` (a long random string: `openssl rand -hex 32`). The other settings are optional and explained in `backend/.env.example`.
+
+With `NODE_ENV=production` the session cookie is `secure`. Behind a proxy that ends HTTPS, set `TRUST_PROXY` to the number of proxies in front of the backend (for example `1`), or a login answers 200 but no cookie is stored.
+
+## Running
+
+- Backend: <http://localhost:3000> (change with `PORT`)
+- Frontend: <http://localhost:5173>. Vite proxies `/api` to the backend.
+
+**How to know it worked:** the terminal shows `[frontend]` with the Vite address and `[backend]` with `Backend listening on http://localhost:3000`. In the browser you see the sign in page. Sign up, sign in with the same account, and you land on the board with `Logged in as <your email>` and a **Sign out** button. Reload: you stay signed in.
+
+If sign in says "Something went wrong", check the `[backend]` lines: a wrong `DATABASE_URL` is the usual cause. `getaddrinfo ENOTFOUND db.<project-ref>.supabase.co` means the network has no IPv6: use the Session pooler string.
+
+## Commands
+
+- `pnpm test`: the tests of both projects (the backend tests need the database)
+- `pnpm build`: build both projects
+- `pnpm lint`: lint the frontend
+- `pnpm check:deps`: check the dependency rules
+
+## Deploying on Render
+
+`render.yaml` describes the backend (Web Service, `kanban-app-api`) and the frontend (Static Site, `kanban-app-web`). A rewrite rule passes `/api/*` on to the backend so the session cookie stays on one address. In Render choose **New**, then **Blueprint**, pick the repository, and paste the session pooler string as `DATABASE_URL`. When the backend is live, check that its address is the destination of the `/api/*` rule in `render.yaml` (Render may add a suffix to the name), and change it if not. Every deploy runs `prisma migrate deploy`.
