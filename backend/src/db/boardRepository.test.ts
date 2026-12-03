@@ -75,7 +75,12 @@ describe("boardRepository", () => {
     expect(await prisma.board.count({ where: { userId: idA } })).toBe(0);
   });
 
-  it("does not save a board for a user that does not exist", async () => {
-    await expect(saveBoard("no-such-user", columnsA)).rejects.toThrow();
+  it("saves nothing and says so for a user that does not exist", async () => {
+    expect(await saveBoard("no-such-user", columnsA)).toBe("no-user");
+    expect(await prisma.board.count({ where: { userId: "no-such-user" } })).toBe(0);
+  });
+
+  it("says saved when it saves", async () => {
+    expect(await saveBoard(idA, columnsA)).toBe("saved");
   });
 });
