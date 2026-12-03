@@ -3,41 +3,42 @@
 
 :root {
   // Colors
-  --ink: #202b27;
-  --muted: #75817b;
-  --line: #e7ebe8;
-  --bg: #f5f7f5;
+  --ink: #222036;
+  --muted: #7b7996;
+  --line: #e4e3f1;
+  --bg: #f5f5fc;
   --surface: #ffffff;
-  --green: #24483b;
-  --green-hover: #1b362c;
-  --soft: #e9f3ed;
+  --brand: #5a45b5;
+  --brand-hover: #483699;
+  --soft: #e9e8f9;
   --positive: #27845b;
   --red: #bd554c;
   --red-soft: #fbeeec;
   --red-text: #8f3a33;
   --red-border: #e3a8a2;
-  --focus-ring: #24483b55;
-  --backdrop: #15231dcc; // the dimmed page behind a dialog
+  --focus-ring: #5a45b555;
+  --backdrop: #16142bcc; // the dimmed page behind a dialog
 
   // Landing page colors
-  --muted-strong: #5d6a63; // secondary text, AA on white, --bg and --soft
-  --green-mid: #3d6b59;
-  --green-light: #6f9a86;
-  --green-border: #d5e6dc;
-  --green-border-strong: #b9d3c4;
-  --on-green: #d8eadf; // text on green backgrounds
-  --track: #edf0ed;
+  --muted-strong: #5d5b78; // secondary text, AA on white, --bg and --soft
+  --brand-mid: #7762cf;
+  --brand-light: #9b8fe0;
+  --brand-border: #d9d6f2;
+  --brand-border-strong: #bfb9e8;
+  --on-brand: #e3e0f7; // text on brand backgrounds
+  --track: #ecebf6;
+  --column-bg: #eeedf8; // a board column, a step darker than --bg so white cards stand out
   --surface-glass: #ffffffb8;
   --surface-glass-strong: #ffffffd9;
-  --hero-start: #f3f8f5;
-  --hero-end: #f7faf8;
+  --hero-start: #f3f2fc;
+  --hero-end: #f8f8fd;
   --gradient-hero: linear-gradient(
     130deg,
     var(--hero-start),
     var(--soft) 60%,
     var(--hero-end)
   );
-  --gradient-green: linear-gradient(120deg, var(--green), var(--green-mid));
+  --gradient-brand: linear-gradient(120deg, var(--brand), var(--brand-mid));
 
   // Font
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -66,9 +67,9 @@
   --radius-pill: 99px;
 
   // Shadows
-  --shadow-card: 0 12px 32px #17251d1f;
-  --shadow-popover: 0 25px 65px #17251d22;
-  --shadow-button: 0 7px 16px #24483b2b;
+  --shadow-card: 0 12px 32px #1a18381f;
+  --shadow-popover: 0 25px 65px #1a183822;
+  --shadow-button: 0 7px 16px #5a45b52b;
 
   // Spacing (4px scale)
   --space-1: 4px;

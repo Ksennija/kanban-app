@@ -34,29 +34,44 @@ Without one source of values, every new page copies and changes these numbers an
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--ink` | `#202b27` | Text |
-| `--muted` | `#75817b` | Secondary text |
-| `--line` | `#e7ebe8` | Borders |
-| `--bg` | `#f5f7f5` | Page background |
+| `--ink` | `#222036` | Text |
+| `--muted` | `#7b7996` | Decorative grey, not for text (about 4.2:1 on white) |
+| `--muted-strong` | `#5d5b78` | Secondary text (AA on white, `--bg` and `--soft`) |
+| `--line` | `#e4e3f1` | Borders |
+| `--bg` | `#f5f5fc` | Page background |
 | `--surface` | `#ffffff` | Cards, inputs |
-| `--green` | `#24483b` | Primary |
-| `--green-hover` | `#1b362c` | Primary hover |
-| `--soft` | `#e9f3ed` | Soft green background |
-| `--positive` | `#27845b` | Positive amounts |
+| `--brand` | `#5a45b5` | Primary (indigo) |
+| `--brand-hover` | `#483699` | Primary hover |
+| `--soft` | `#e9e8f9` | Soft brand background |
+| `--positive` | `#27845b` | Positive amounts (stays green: success is not a brand colour) |
 | `--red` | `#bd554c` | Negative amounts |
 | `--red-soft` | `#fbeeec` | Error background |
 | `--red-text` | `#8f3a33` | Error text |
 | `--red-border` | `#e3a8a2` | Error border |
-| `--focus-ring` | `#24483b55` | Focus outline color |
+| `--focus-ring` | `#5a45b555` | Focus outline color |
+
+The board adds one token, `--column-bg` (`#eeedf8`): the background of a board column, a step darker than `--bg` so the white task cards stand out. Everything else on the board uses the tokens above (`--surface`, `--line`, `--brand`, `--red-text`, `--positive`, `--space-N`, `--radius-*`, `--shadow-card`, `--text-*`).
+
+The landing page tokens (`--brand-mid`, `--brand-light`, `--brand-border`, `--brand-border-strong`, `--on-brand`, `--track`, `--hero-start`, `--hero-end`, `--gradient-brand`, the glass surfaces and `--backdrop`) follow the same indigo concept and are defined in `_tokens.scss`.
 
 - **Font:** `--font-sans` is `"Inter", system-ui, -apple-system, "Segoe UI", sans-serif`. Base size 15px, line-height 1.5. Weights 400, 600, 700 and 800 are imported from `@fontsource/inter` in `main.scss`, so the font comes from the bundle and not from the user's machine
 - **Type scale:** `--text-xs` to `--text-3xl` for 13, 14, 15, 16, 18, 20, 24 and 30px
 - **Radii:** `--radius-sm` 9px (inputs, buttons), `--radius-md` 12px, `--radius-lg` 16px (cards), `--radius-pill` 99px
-- **Shadows:** `--shadow-card` `0 12px 32px #17251d1f`, `--shadow-popover` `0 25px 65px #17251d22`, `--shadow-button` `0 7px 16px #24483b2b`
+- **Shadows:** `--shadow-card` `0 12px 32px #1a18381f`, `--shadow-popover` `0 25px 65px #1a183822`, `--shadow-button` `0 7px 16px #5a45b52b`
 - **Spacing:** a 4px-based scale, `--space-1` (4px) to `--space-8` (32px)
 - **Breakpoints:** Sass variables `$bp-sm` (430px) and `$bp-md` (700px) in `_breakpoints.scss`, kept apart from `_tokens.scss` so a component can use them without copying the `:root` block into its own CSS. A `breakpoint-down($bp)` mixin is in `_mixins.scss`
 - **Base styles:** `main.scss` holds a minimal reset and the `body`, heading and link styles. `body` uses `--font-sans`, `--ink` and `--bg`
-- **Templates:** `signin.html` and `signup.html` change `--muted` from `#5d6a63` to `#75817b`. Nothing else in the templates changes
+- **Templates:** `signin.html`, `signup.html` and `error.html` use the same indigo palette and the same variable names as the tokens (`--brand`, `--brand-hover`, `--muted-strong`, `--focus-ring`). See "Colour concept" below
+
+## Colour concept
+
+The app was green (the skeleton's palette). It is now **indigo**, chosen with the owner from several options, with every neutral tinted toward the same hue so the page reads as one palette.
+
+- Brand `#5a45b5`, hover `#483699`, soft background `#e9e8f9`, page `#f5f5fc`, text `#222036`
+- Brand tokens are named `--brand*`, not `--green*`, so a later palette change touches values only
+- Error red and success green are semantic and stay as they were. A red or green-looking brand was ruled out because it would blur with those states
+- Contrast (WCAG): white on `--brand` 7.1:1, `--brand` as link text 7.1:1 on white and 6.6:1 on `--bg`, `--muted-strong` 6.5:1 on white and 5.4:1 on `--soft`, `--on-brand` on `--brand` 5.5:1. Everything used as text is at least 4.5:1
+- The sign in, sign up and error templates in `frontend/design/` carry the same palette
 
 ## Frontend changes
 
@@ -79,7 +94,7 @@ Without one source of values, every new page copies and changes these numbers an
 - The app shows no purple accent and no fixed 1126px layout from the old template styles
 - Inter renders on a machine that does not have it installed
 - `index.css` and `App.css` no longer exist and nothing imports them
-- No template defines `--muted` as `#5d6a63`. The hard-coded `#5d6a63` text colors in `index.html` stay until that page is restyled
+- No template or stylesheet contains the old green palette or a token named `--green*`
 - Each color, radius and shadow value appears once in `_tokens.scss` and nowhere else in `src/styles/`
 
 ## Tests
@@ -89,7 +104,7 @@ No new unit tests, because the change is configuration and stylesheets with no l
 - Existing frontend tests pass unchanged, which shows `.scss` imports work under Jest
 - `pnpm --filter frontend build` shows the SCSS compiles and the font files are bundled
 - Manual check with `pnpm dev`: devtools shows the tokens on `:root`, the computed `font-family` of `body` is Inter, and the network tab loads the Inter font files from the app
-- `grep -- "--muted:" frontend/design/*.html` shows `#75817b` in every template that defines it
+- `grep -ri green frontend/src frontend/design` finds nothing (the app is indigo; only `--positive` is green, and it has no "green" in its name)
 
 ## Assumptions
 
@@ -116,7 +131,7 @@ No new unit tests, because the change is configuration and stylesheets with no l
 
 These are not in the original ticket:
 
-- `--muted` is `#75817b`, and the sign in and sign up templates are changed to match
+- The colour concept is indigo, not green (see "Colour concept"). Brand tokens are named `--brand*`, not by colour, so the next palette change is a value change only
 - Inter is bundled with `@fontsource/inter` and not only named in the font stack
 - The old `index.css` and `App.css` are deleted and not kept next to the new styles
 

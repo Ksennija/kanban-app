@@ -69,7 +69,7 @@ Three pull requests, each leaving a working app, under one GitHub issue. Tests a
 - The skeleton's backend and auth flow are used as they are.
 - Using the (normalised) email in the storage key is acceptable; it only exists in the user's own browser.
 - Dropping ESLint and the React Compiler in favour of the skeleton's tooling is acceptable.
-- The skeleton's green design tokens replace the kanban greys.
+- The skeleton's design tokens replace the kanban greys. The colour concept is changed from the skeleton's green to indigo (`--brand` `#5a45b5`), see `spec/designTokensSpec.md`.
 - A free Supabase database (or Docker) is available for running sign in locally.
 
 ## Out of scope

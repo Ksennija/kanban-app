@@ -1,24 +1,6 @@
-$bg: #f4f5f7;
-$column-bg: #ebecf0;
-$card-bg: #ffffff;
-
-$text: #172b4d;
-$border: #dfe1e6;
-
-$radius: 12px;
-
-$spacing-xs: 4px;
-$spacing-sm: 8px;
-$spacing-md: 16px;
-$spacing-lg: 24px;
-
-// Breakpoints (mobile-first, used with respond-from)
+// Breakpoints (mobile-first, used with respond-from). Replaced by the skeleton's in #17.
 $bp-sm: 640px;
 $bp-lg: 1024px;
 
 // Minimum size of a touch target
 $tap-target: 44px;
-
-$shadow:
-  0 1px 2px rgba(0, 0, 0, 0.08),
-  0 2px 8px rgba(0, 0, 0, 0.04);
