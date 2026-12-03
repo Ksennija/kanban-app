@@ -1,12 +1,14 @@
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "node10",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": false,
     "verbatimModuleSyntax": false,
     "allowImportingTsExtensions": false,
-    "noEmit": false,
-    "types": []
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "types": ["jest", "node"]
   },
   "include": ["src"]
 }
