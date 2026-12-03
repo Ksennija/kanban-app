@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import type { ColumnType } from '../app/types/kanban';
+import type { ColumnType } from '../types/kanban';
 import { moveColumnInColumns } from './moveColumn';
 
 // Task ids deliberately reuse the column ids ('1', '2', '3'), like the seed data.

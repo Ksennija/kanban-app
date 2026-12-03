@@ -1,5 +1,5 @@
-@use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
+@use '../../styles/board-variables' as *;
+@use '../../styles/board-mixins' as *;
 
 // Phone first: a swipeable row where each column snaps into view.
 .board {
