@@ -1,6 +1,6 @@
 # Kanban
 
-A Trello-like kanban board. A user signs up and signs in, then sees a board with columns and task cards: add, edit and delete tasks, drag a task within or between columns, drag a column. The board is saved in the browser's localStorage, one board per user (key from the signed-in email). Boards are not stored in the database yet. PostgreSQL holds only users and sessions.
+A Trello-like kanban board. A user signs up and signs in, then sees a board with columns and task cards: add, edit and delete tasks, drag a task within or between columns, drag a column. Each user's board is stored in PostgreSQL (one JSON board per user, `GET`/`PUT /api/board`, saved a moment after the last change). A board an earlier version kept in the browser's localStorage is uploaded once and left untouched. Nothing else is shared between users: the user always comes from the session, never from the request.
 
 It grew from an app skeleton (sign up, sign in, sign out, sessions), so the structure and rules below come from it.
 
