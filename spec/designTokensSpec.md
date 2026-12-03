@@ -52,6 +52,8 @@ Without one source of values, every new page copies and changes these numbers an
 
 The board adds one token, `--column-bg` (`#eeedf8`): the background of a board column, a step darker than `--bg` so the white task cards stand out. Everything else on the board uses the tokens above (`--surface`, `--line`, `--brand`, `--red-text`, `--positive`, `--space-N`, `--radius-*`, `--shadow-card`, `--text-*`).
 
+Sizes for the board: `--tap-target` (44px, the smallest button or input on a touch screen) and `--board-offset` / `--board-offset-phone` (280px / 228px, the height above a column: nav bar, signed-in bar, page heading and page padding; a column's `max-height` is the viewport minus this). The board uses the skeleton's `$bp-md` (700px) and the `hover-device` and `scrollbar` mixins in `_mixins.scss`.
+
 The landing page tokens (`--brand-mid`, `--brand-light`, `--brand-border`, `--brand-border-strong`, `--on-brand`, `--track`, `--hero-start`, `--hero-end`, `--gradient-brand`, the glass surfaces and `--backdrop`) follow the same indigo concept and are defined in `_tokens.scss`.
 
 - **Font:** `--font-sans` is `"Inter", system-ui, -apple-system, "Segoe UI", sans-serif`. Base size 15px, line-height 1.5. Weights 400, 600, 700 and 800 are imported from `@fontsource/inter` in `main.scss`, so the font comes from the bundle and not from the user's machine

@@ -1,5 +1,4 @@
-@use '../../styles/board-variables' as *;
-@use '../../styles/board-mixins' as *;
+@use "../../styles/mixins" as m;
 
 .card {
   background: var(--surface);
@@ -14,7 +13,7 @@
   gap: var(--space-2);
 
   // Lift and reveal the action buttons on hover, for devices with a mouse.
-  @include hover-device {
+  @include m.hover-device {
     &:hover {
       transform: translateY(-2px);
 
@@ -45,13 +44,13 @@
   cursor: pointer;
   // Always visible and easy to tap on touch devices.
   opacity: 1;
-  min-width: $tap-target;
-  min-height: $tap-target;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
   transition: opacity 0.15s ease, color 0.15s ease;
   padding: 0 2px;
 
   // With a mouse they stay hidden until the card is hovered.
-  @include hover-device {
+  @include m.hover-device {
     opacity: 0;
     min-width: 0;
     min-height: 0;
@@ -84,12 +83,12 @@
   border-radius: var(--radius-md);
   // 16px stops iOS from zooming in when the input is focused.
   font-size: var(--text-md);
-  min-height: $tap-target;
+  min-height: var(--tap-target);
   background: var(--bg);
   color: var(--ink);
   min-width: 0;
 
-  @include hover-device {
+  @include m.hover-device {
     font-size: var(--text-sm);
     min-height: 0;
   }
@@ -114,10 +113,10 @@
   font-size: var(--text-md);
   cursor: pointer;
   padding: 0 2px;
-  min-width: $tap-target;
-  min-height: $tap-target;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
 
-  @include hover-device {
+  @include m.hover-device {
     min-width: 0;
     min-height: 0;
   }
@@ -135,10 +134,10 @@
   font-size: var(--text-lg);
   cursor: pointer;
   padding: 0 2px;
-  min-width: $tap-target;
-  min-height: $tap-target;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
 
-  @include hover-device {
+  @include m.hover-device {
     min-width: 0;
     min-height: 0;
   }

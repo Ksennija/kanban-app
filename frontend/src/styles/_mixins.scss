@@ -36,3 +36,23 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+// Devices with a mouse (hover and a precise pointer). Touch devices skip it.
+@mixin hover-device {
+  @media (hover: hover) and (pointer: fine) {
+    @content;
+  }
+}
+
+// A thin scrollbar in the brand colour, for the board's scrolling row.
+@mixin scrollbar {
+  &::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--brand-border-strong);
+    border-radius: var(--radius-pill);
+  }
+}

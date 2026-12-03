@@ -1,12 +1,9 @@
-@use '../../styles/board-variables' as *;
-@use '../../styles/board-mixins' as *;
-@use '../../styles/mixins' as m;
+@use "../../styles/breakpoints" as bp;
+@use "../../styles/mixins" as m;
 
 .column {
-  // Phone: most of the screen width, so the next column peeks in.
-  flex: 0 0 85vw;
-  max-width: 360px;
-  scroll-snap-align: start;
+  flex: 0 0 320px;
+  min-width: 320px;
 
   background: var(--column-bg);
   border-radius: var(--radius-lg);
@@ -16,18 +13,17 @@
   flex-direction: column;
   gap: var(--space-4);
 
-  max-height: calc(100vh - 120px);
-  max-height: calc(100dvh - 120px);
+  max-height: calc(100vh - var(--board-offset));
+  max-height: calc(100dvh - var(--board-offset));
 
-  @include respond-from($bp-sm) {
-    flex: 0 0 300px;
-    max-width: none;
-    min-width: 300px;
-  }
-
-  @include respond-from($bp-lg) {
-    flex-basis: 320px;
-    min-width: 320px;
+  // Phone: most of the width, so the next column peeks in.
+  @include m.breakpoint-down(bp.$bp-md) {
+    flex-basis: 85%;
+    min-width: 0;
+    max-width: 360px;
+    scroll-snap-align: start;
+    max-height: calc(100vh - var(--board-offset-phone));
+    max-height: calc(100dvh - var(--board-offset-phone));
   }
 }
 
@@ -64,9 +60,9 @@
   border-radius: var(--radius-md);
   // 16px stops iOS from zooming in when the input is focused.
   font-size: var(--text-md);
-  min-height: $tap-target;
+  min-height: var(--tap-target);
 
-  @include hover-device {
+  @include m.hover-device {
     font-size: var(--text-sm);
     min-height: 0;
   }
@@ -81,8 +77,8 @@
 }
 
 .addButton {
-  min-width: $tap-target;
-  min-height: $tap-target;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
   padding: var(--space-1) var(--space-2);
   border: none;
   border-radius: var(--radius-md);
@@ -93,7 +89,7 @@
   cursor: pointer;
   transition: background 0.15s ease;
 
-  @include hover-device {
+  @include m.hover-device {
     min-width: 0;
     min-height: 0;
   }

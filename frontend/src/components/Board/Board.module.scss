@@ -1,29 +1,19 @@
-@use '../../styles/board-variables' as *;
-@use '../../styles/board-mixins' as *;
+@use "../../styles/breakpoints" as bp;
+@use "../../styles/mixins" as m;
 
-// Phone first: a swipeable row where each column snaps into view.
+// A row of columns inside the page width. Desktop: plain scrolling. Phone: each column snaps into view.
 .board {
   display: flex;
-  gap: var(--space-4);
-
+  gap: var(--space-6);
   align-items: flex-start;
-
-  padding: var(--space-4);
-
+  padding-bottom: var(--space-2);
   overflow-x: auto;
-  min-height: 100vh;
-  min-height: 100dvh;
 
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--space-4);
-  -webkit-overflow-scrolling: touch;
+  @include m.scrollbar;
 
-  @include scrollbar;
-
-  // Tablet and up: plain scrolling row, no snapping.
-  @include respond-from($bp-sm) {
-    gap: var(--space-6);
-    padding: var(--space-6);
-    scroll-snap-type: none;
+  @include m.breakpoint-down(bp.$bp-md) {
+    gap: var(--space-4);
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
   }
 }
