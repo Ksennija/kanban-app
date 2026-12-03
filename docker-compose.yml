@@ -1,0 +1,18 @@
+# A local Postgres for development. Start it with: docker compose up -d
+# Matching DATABASE_URL: postgresql://app_skeleton:app_skeleton@localhost:5432/app_skeleton
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app_skeleton
+      POSTGRES_PASSWORD: app_skeleton
+      POSTGRES_DB: app_skeleton
+    ports:
+      - "5432:5432"
+    volumes:
+      - app_skeleton_data:/var/lib/postgresql/data
+      # Creates the Supabase roles the migrations mention. Runs only when the data volume is new.
+      - ./docker/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+
+volumes:
+  app_skeleton_data:

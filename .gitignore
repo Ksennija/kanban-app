@@ -28,3 +28,6 @@ coverage/
 .env
 .env.local
 .vite/
+
+# Generated Prisma client
+backend/src/generated/
