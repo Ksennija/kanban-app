@@ -1,8 +1,13 @@
 @use 'sass:color';
 @use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
 
 .column {
-  min-width: 320px;
+  // Phone: most of the screen width, so the next column peeks in.
+  flex: 0 0 85vw;
+  max-width: 360px;
+  scroll-snap-align: start;
+
   background: $column-bg;
   border-radius: $radius;
   padding: $spacing-md;
@@ -12,6 +17,18 @@
   gap: $spacing-md;
 
   max-height: calc(100vh - 120px);
+  max-height: calc(100dvh - 120px);
+
+  @include respond-from($bp-sm) {
+    flex: 0 0 300px;
+    max-width: none;
+    min-width: 300px;
+  }
+
+  @include respond-from($bp-lg) {
+    flex-basis: 320px;
+    min-width: 320px;
+  }
 }
 
 .title {
@@ -40,10 +57,18 @@
 
 .input {
   flex: 1;
+  min-width: 0;
   padding: $spacing-xs $spacing-sm;
   border: 1px solid $border;
   border-radius: $radius;
-  font-size: 14px;
+  // 16px stops iOS from zooming in when the input is focused.
+  font-size: 16px;
+  min-height: $tap-target;
+
+  @include hover-device {
+    font-size: 14px;
+    min-height: 0;
+  }
   background: $card-bg;
   color: $text;
 
@@ -54,6 +79,8 @@
 }
 
 .addButton {
+  min-width: $tap-target;
+  min-height: $tap-target;
   padding: $spacing-xs $spacing-sm;
   border: none;
   border-radius: $radius;
@@ -63,6 +90,11 @@
   line-height: 1;
   cursor: pointer;
   transition: opacity 0.15s ease;
+
+  @include hover-device {
+    min-width: 0;
+    min-height: 0;
+  }
 
   &:hover {
     opacity: 0.8;

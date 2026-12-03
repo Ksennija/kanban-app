@@ -15,3 +15,17 @@
       border-radius: 999px;
     }
   }
+
+  // Mobile-first: styles inside apply from this width and up.
+  @mixin respond-from($breakpoint) {
+    @media (min-width: $breakpoint) {
+      @content;
+    }
+  }
+
+  // Devices with a mouse (hover and a precise pointer). Touch devices skip it.
+  @mixin hover-device {
+    @media (hover: hover) and (pointer: fine) {
+      @content;
+    }
+  }
