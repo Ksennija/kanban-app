@@ -17,6 +17,11 @@
 .title {
   font-size: 18px;
   font-weight: 700;
+  cursor: grab;
+}
+
+.dragging {
+  opacity: 0.6;
 }
 
 .tasks {
