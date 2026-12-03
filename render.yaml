@@ -43,7 +43,7 @@ services:
       - type: rewrite
         source: /api/*
         destination: https://app-skeleton-api.onrender.com/api/*
-      # Page addresses such as /home are handled by React Router, not by files.
+      # Page addresses such as /board are handled by React Router, not by files.
       - type: rewrite
         source: /*
         destination: /index.html

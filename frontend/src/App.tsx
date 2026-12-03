@@ -9,7 +9,7 @@ import {
 import Loading from "./components/Loading/Loading";
 import NavBar from "./components/NavBar/NavBar";
 import ErrorPage from "./pages/ErrorPage";
-import HomePage from "./pages/HomePage";
+import BoardPage from "./pages/BoardPage";
 import { onSessionEnded } from "./api/http";
 import { getCurrentUser, type CurrentUser } from "./api/session";
 import AuthenticatedLayout from "./components/AuthenticatedLayout/AuthenticatedLayout";
@@ -83,10 +83,10 @@ function App() {
           onLoggedOut={() => setSession({ status: "logged-out" })}
         />
         <Routes>
-          <Route path="/" element={<Navigate to="/home" replace />} />
-          <Route path="/signin" element={<Navigate to="/home" replace />} />
-          <Route path="/signup" element={<Navigate to="/home" replace />} />
-          <Route path="/home" element={signedIn(<HomePage />)} />
+          <Route path="/" element={<Navigate to="/board" replace />} />
+          <Route path="/signin" element={<Navigate to="/board" replace />} />
+          <Route path="/signup" element={<Navigate to="/board" replace />} />
+          <Route path="/board" element={signedIn(<BoardPage />)} />
           <Route path="*" element={<ErrorPage signedIn />} />
         </Routes>
       </>
@@ -116,7 +116,7 @@ function App() {
             />
           }
         />
-        <Route path="/home" element={<Navigate to="/signin" replace />} />
+        <Route path="/board" element={<Navigate to="/signin" replace />} />
         <Route path="*" element={<ErrorPage signedIn={false} />} />
       </Routes>
     </>
