@@ -56,6 +56,11 @@ export const TaskCard = ({ taskId, columnId, index }: Props) => {
     setIsEditing(false);
   };
 
+  // Pressing Save or Cancel must not take focus from the field: that would save it through onBlur
+  // before the click is handled. The action runs on click, after the mouse button is released, so
+  // the Edit button that replaces these two never receives that click.
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") handleSave();
     if (e.key === "Escape") handleCancel();
@@ -75,14 +80,16 @@ export const TaskCard = ({ taskId, columnId, index }: Props) => {
         <div className={styles.editActions}>
           <button
             className={styles.saveButton}
-            onMouseDown={handleSave}
+            onMouseDown={keepFocus}
+            onClick={handleSave}
             aria-label="Save"
           >
             ✓
           </button>
           <button
             className={styles.cancelButton}
-            onMouseDown={handleCancel}
+            onMouseDown={keepFocus}
+            onClick={handleCancel}
             aria-label="Cancel"
           >
             ×
