@@ -17,12 +17,13 @@ export const TaskCard = ({ taskId, columnId, index }: Props) => {
   const deleteTask = useBoardStore((s) => s.deleteTask);
   const updateTask = useBoardStore((s) => s.updateTask);
 
-  const { ref, isDragging } = useSortable({
+  const { ref } = useSortable({
     id: taskId,
     index,
     group: columnId,
-    data: { type: "task", columnId },
-    accept: (draggable) => draggable.data?.type === "task",
+    type: "item",
+    accept: "item",
+    data: { columnId },
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -92,7 +93,7 @@ export const TaskCard = ({ taskId, columnId, index }: Props) => {
   }
 
   return (
-    <div className={styles.card} ref={ref} style={{ opacity: isDragging ? 0.4 : 1 }}>
+    <div className={styles.card} ref={ref}>
       <span>{task.title}</span>
       <div className={styles.actions}>
         <button

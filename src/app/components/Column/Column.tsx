@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSortable } from "@dnd-kit/react/sortable";
+import { useDroppable } from "@dnd-kit/react";
 import { useBoardStore } from "../../store/boardStore";
 import { TaskCard } from "../TaskCard/TaskCard";
 
@@ -7,18 +7,21 @@ import styles from "./Column.module.scss";
 
 interface Props {
   columnId: string;
-  index: number;
 }
 
-export const Column = ({ columnId, index }: Props) => {
+export const Column = ({ columnId }: Props) => {
   const column = useBoardStore((s) => s.columns.find((c) => c.id === columnId));
   const addTask = useBoardStore((s) => s.addTask);
 
-  const { ref, handleRef, isDragging } = useSortable({
-    id: columnId,
-    index,
-    group: "board",
-    data: { type: "column" },
+  // dnd-kit shares one id space between cards and columns, and our seed data
+  // uses the same ids for both ('1', '2', '3'), so prefix the column's id.
+  // Low priority (1) so a hovered card wins over the column itself.
+  const { ref } = useDroppable({
+    id: `column-${columnId}`,
+    data: { columnId },
+    type: "column",
+    accept: "item",
+    collisionPriority: 1,
   });
 
   const [inputValue, setInputValue] = useState("");
@@ -37,12 +40,17 @@ export const Column = ({ columnId, index }: Props) => {
   };
 
   return (
-    <div className={styles.column} ref={ref} style={{ opacity: isDragging ? 0.4 : 1 }}>
-      <h2 className={styles.title} ref={handleRef} style={{ cursor: "grab" }}>{column.title}</h2>
+    <div className={styles.column} ref={ref}>
+      <h2 className={styles.title}>{column.title}</h2>
 
       <div className={styles.tasks}>
-        {column.tasks.map((task, i) => (
-          <TaskCard key={task.id} taskId={task.id} columnId={columnId} index={i} />
+        {column.tasks.map((task, index) => (
+          <TaskCard
+            key={task.id}
+            taskId={task.id}
+            columnId={columnId}
+            index={index}
+          />
         ))}
       </div>
 
