@@ -4,15 +4,27 @@ import { jest } from "@jest/globals";
 // ways to make the next answers fail or wait. Other requests are not expected and throw.
 export type BoardCall = { method: "GET" | "PUT"; body?: unknown; keepalive?: boolean };
 
-export function installFakeBoardApi(initial: unknown[] | null = null) {
+type Answer = { ok: boolean; status: number; json: () => Promise<unknown> };
+
+export function installFakeBoardApi(
+  initial: unknown[] | null = null,
+  // Answers every request that is not for /api/board (sign in, /api/me, ...).
+  others?: (url: string, init?: RequestInit) => Promise<Answer>,
+) {
   let board: unknown[] | null = initial;
   const calls: BoardCall[] = [];
+  // Every request in order, "METHOD /path", including the ones for `others`.
+  const order: string[] = [];
   const forced: Array<number | "network"> = [];
   let held: Array<() => void> | null = null;
 
   const fetchMock = jest.fn(async (url: string, init?: RequestInit) => {
-    if (url !== "/api/board") throw new Error(`Unexpected request: ${url}`);
     const method = (init?.method ?? "GET") as "GET" | "PUT";
+    order.push(`${method} ${url}`);
+    if (url !== "/api/board") {
+      if (!others) throw new Error(`Unexpected request: ${url}`);
+      return others(url, init);
+    }
     const body = init?.body ? JSON.parse(init.body as string) : undefined;
     calls.push({ method, body, keepalive: init?.keepalive });
 
@@ -36,6 +48,7 @@ export function installFakeBoardApi(initial: unknown[] | null = null) {
 
   return {
     calls,
+    order,
     puts: () => calls.filter((c) => c.method === "PUT"),
     gets: () => calls.filter((c) => c.method === "GET"),
     getBoard: () => board,

@@ -4,14 +4,22 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { apiFetch } from "./api/http";
 import App from "./App";
+import { installFakeBoardApi } from "./test/fakeBoardApi";
 
 type MockResponse = { status: number; body: unknown };
+
+// What the board endpoints answer unless a test queues something else: a user without a board,
+// and a save that works.
+const DEFAULT_ANSWERS: Record<string, MockResponse> = {
+  "GET /api/board": { status: 404, body: { code: "no-board", message: "No board yet" } },
+  "PUT /api/board": { status: 200, body: { columns: [] } },
+};
 
 // Routes fetch calls by "METHOD /path"; each route returns the next queued response.
 function mockApi(routes: Record<string, MockResponse[]>) {
   const fetchMock = jest.fn(async (url: string, init?: RequestInit) => {
     const key = `${init?.method ?? "GET"} ${url}`;
-    const response = routes[key]?.shift();
+    const response = routes[key]?.shift() ?? DEFAULT_ANSWERS[key];
     if (!response) throw new Error(`Unexpected request: ${key}`);
     return {
       ok: response.status < 400,
@@ -113,22 +121,34 @@ describe("App", () => {
     expect(screen.getByText("Logged in as user@example.com")).not.toBeNull();
   });
 
-  it("gives each user their own board after one signs out and another signs in", async () => {
+  it("saves the first user's last change before signing out, and the next user never gets it", async () => {
     localStorage.clear();
-    const OTHER_ME = { status: 200, body: { email: "other@example.com" } };
-    mockApi({
-      "GET /api/me": [LOGGED_IN_ME, OTHER_ME],
-      "POST /api/logout": [LOGOUT_OK],
-      "POST /api/login": [LOGIN_OK],
+    const json = (status: number, body: unknown) => async () => ({ ok: status < 400, status, json: async () => body });
+    const meAnswers = [LOGGED_IN_ME, { status: 200, body: { email: "other@example.com" } }];
+    const api = installFakeBoardApi(null, async (url) => {
+      if (url === "/api/me") {
+        const next = meAnswers.shift()!;
+        return json(next.status, next.body)();
+      }
+      if (url === "/api/logout") return json(200, LOGOUT_OK.body)();
+      if (url === "/api/login") return json(200, LOGIN_OK.body)();
+      throw new Error(`Unexpected request: ${url}`);
     });
 
     renderAt("/board");
-    await userEvent.type(
-      (await screen.findAllByPlaceholderText("New task..."))[0],
-      "First user task{Enter}",
-    );
-    expect(screen.getByText("First user task")).not.toBeNull();
+    await userEvent.type((await screen.findAllByPlaceholderText("New task..."))[0], "First user task{Enter}");
     await userEvent.click(screen.getByRole("button", { name: /sign out/i }));
+    await screen.findByRole("heading", { level: 1, name: "Sign in" });
+
+    // The change was saved before the session ended.
+    expect(api.order.filter((c) => c !== "GET /api/board" && c !== "GET /api/me")).toEqual([
+      "PUT /api/board",
+      "POST /api/logout",
+    ]);
+    expect(JSON.stringify(api.getBoard())).toContain("First user task");
+
+    // The server keeps a board per user; the second user has none.
+    api.setBoard(null);
     await userEvent.type(await screen.findByLabelText(/email/i), "other@example.com");
     await userEvent.type(screen.getByLabelText(/password/i), "ValidPass123");
     await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
@@ -136,6 +156,8 @@ describe("App", () => {
     expect(await screen.findByText("Create layout")).not.toBeNull();
     expect(screen.getByText("Logged in as other@example.com")).not.toBeNull();
     expect(screen.queryByText("First user task")).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(api.puts()).toHaveLength(1); // only the first user's save
   });
 
   it("says so, and stays on the sign in page, when the login is accepted but the session cannot be read", async () => {
