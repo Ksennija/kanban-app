@@ -11,6 +11,7 @@ import styles from "./Board.module.scss";
 export const Board = () => {
   const columns = useBoardStore((s) => s.columns);
   const moveTask = useBoardStore((s) => s.moveTask);
+  const moveColumn = useBoardStore((s) => s.moveColumn);
 
   // Board as it was when the drag started, to restore it if the drag is cancelled.
   const snapshot = useRef<ColumnType[] | null>(null);
@@ -24,28 +25,47 @@ export const Board = () => {
     event.preventDefault();
 
     const { source, target } = event.operation;
-    if (!isSortable(source) || !target || target.id === source.id) return;
+    if (!source || !target || target.id === source.id) return;
 
     const current = useBoardStore.getState().columns;
+
+    // Dragging a column: only other columns are valid targets.
+    if (source.type === "column") {
+      if (target.type !== "column") return;
+      const toIndex = current.findIndex(
+        (c) => c.id === String(target.data?.columnId)
+      );
+      if (toIndex !== -1) moveColumn(String(source.data?.columnId), toIndex);
+      return;
+    }
+
+    // Dragging a task.
+    if (!isSortable(source)) return;
     const taskId = String(source.id);
 
-    if (isSortable(target)) {
-      // Over another card: take that card's place.
-      const toColumn = current.find((c) => c.id === String(target.group));
-      const toIndex = toColumn?.tasks.findIndex((t) => t.id === String(target.id));
-      if (toColumn && toIndex !== undefined && toIndex !== -1) {
-        moveTask(taskId, toColumn.id, toIndex);
+    if (target.type === "column") {
+      // Over a column itself (empty column or space below its cards): append.
+      const toColumn = current.find(
+        (c) => c.id === String(target.data?.columnId)
+      );
+      const fromColumn = current.find((c) =>
+        c.tasks.some((t) => t.id === taskId)
+      );
+      if (toColumn && fromColumn && toColumn.id !== fromColumn.id) {
+        moveTask(taskId, toColumn.id, toColumn.tasks.length);
       }
       return;
     }
 
-    // Over a column itself (empty column or space below its cards): append.
-    const toColumn = current.find(
-      (c) => c.id === String(target.data?.columnId)
-    );
-    const fromColumn = current.find((c) => c.tasks.some((t) => t.id === taskId));
-    if (toColumn && fromColumn && toColumn.id !== fromColumn.id) {
-      moveTask(taskId, toColumn.id, toColumn.tasks.length);
+    if (isSortable(target)) {
+      // Over another card: take that card's place.
+      const toColumn = current.find((c) => c.id === String(target.group));
+      const toIndex = toColumn?.tasks.findIndex(
+        (t) => t.id === String(target.id)
+      );
+      if (toColumn && toIndex !== undefined && toIndex !== -1) {
+        moveTask(taskId, toColumn.id, toIndex);
+      }
     }
   };
 
@@ -65,8 +85,8 @@ export const Board = () => {
       onDragEnd={handleDragEnd}
     >
       <div className={styles.board}>
-        {columns.map((column) => (
-          <Column key={column.id} columnId={column.id} />
+        {columns.map((column, index) => (
+          <Column key={column.id} columnId={column.id} index={index} />
         ))}
       </div>
     </DragDropProvider>
