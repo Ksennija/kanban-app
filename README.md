@@ -4,14 +4,16 @@ A Trello-like kanban board with sign up and sign in.
 
 - Add, edit and delete tasks; drag a task within or between columns; drag a column. Works on a phone (swipe between columns) and on a desktop.
 - A user signs up and signs in, then opens the board at `/board`. A signed-out visitor is sent to sign in.
-- The board is saved in the browser's localStorage, one board per user. It is not stored in the database yet.
+- Each user's board is stored in the database, so it follows them to another browser or device, and only they can read or change it. Changes are saved a moment after the last one (the line above the board says Saving…, Saved, or that saving is being retried).
+- A board kept in this browser by an earlier version (in localStorage) is uploaded once, the first time its user opens the board after the server has none. It is never deleted.
 
 ## What is in it
 
 - **Backend** (`backend/`): Node.js, Express, TypeScript, Prisma on PostgreSQL.
   - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
+  - `GET /api/board` and `PUT /api/board`: the signed-in user's board (columns with tasks), checked by `domain/board/validateBoard` before it is saved. The user always comes from the session.
   - Passwords hashed with bcrypt, sessions stored in the database, a rate limit on login and register, `requireAuth` middleware for protected routes, `helmet`, graceful shutdown and startup warnings
-  - Tables: `User` and `session`
+  - Tables: `User`, `session` and `Board` (one JSON board per user, deleted with the user)
 - **Frontend** (`frontend/`): React, TypeScript, Vite, SCSS modules with design tokens, Zustand, dnd-kit, Jest and Testing Library.
   - Sign in and sign up pages, a not-found page, a navigation bar, a signed-in layout and the board page at `/board`
 - **Specs** (`spec/`): feature specs, the design token spec and the test cases.
@@ -53,7 +55,7 @@ With `NODE_ENV=production` the session cookie is `secure`. Behind a proxy that e
 - Backend: <http://localhost:3000> (change with `PORT`)
 - Frontend: <http://localhost:5173>. Vite proxies `/api` to the backend.
 
-**How to know it worked:** the terminal shows `[frontend]` with the Vite address and `[backend]` with `Backend listening on http://localhost:3000`. In the browser you see the sign in page. Sign up, sign in with the same account, and you land on the board with `Logged in as <your email>` and a **Sign out** button. Reload: you stay signed in.
+**How to know it worked:** the terminal shows `[frontend]` with the Vite address and `[backend]` with `Backend listening on http://localhost:3000`. In the browser you see the sign in page. Sign up, sign in with the same account, and you land on the board with `Logged in as <your email>` and a **Sign out** button. Add a task and wait for **Saved**. Reload: you stay signed in and the board is still there.
 
 If sign in says "Something went wrong", check the `[backend]` lines: a wrong `DATABASE_URL` is the usual cause. `getaddrinfo ENOTFOUND db.<project-ref>.supabase.co` means the network has no IPv6: use the Session pooler string.
 

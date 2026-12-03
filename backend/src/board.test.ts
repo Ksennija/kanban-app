@@ -21,6 +21,11 @@ async function signedInAgent(email: string) {
   return agent;
 }
 
+// How many boards the two test users have. The table may hold other people's boards (a browser
+// run against the same database, say), so the tests never count the whole table.
+const testBoards = () =>
+  prisma.board.count({ where: { user: { email: { in: [EMAIL_A, EMAIL_B] } } } });
+
 async function removeUsers() {
   for (const email of [EMAIL_A, EMAIL_B]) {
     const user = await prisma.user.findUnique({ where: { email } });
@@ -52,7 +57,7 @@ describe("/api/board", () => {
 
       expect(res.status).toBe(401);
       expect(res.body).toEqual(UNAUTHENTICATED);
-      expect(await prisma.board.count()).toBe(0);
+      expect(await testBoards()).toBe(0);
     });
   });
 
@@ -104,7 +109,7 @@ describe("/api/board", () => {
       await agent.put("/api/board").send({ columns: otherBoard() });
 
       expect((await agent.get("/api/board")).body).toEqual({ columns: otherBoard() });
-      expect(await prisma.board.count()).toBe(1);
+      expect(await testBoards()).toBe(1);
     });
 
     it("stores and returns the cleaned board: trimmed titles, unknown fields dropped", async () => {
@@ -145,7 +150,7 @@ describe("/api/board", () => {
 
       expect(res.status).toBe(400);
       expect(res.body.code).toBe("invalid-board");
-      expect(await prisma.board.count()).toBe(0);
+      expect(await testBoards()).toBe(0);
     });
 
     it("answers 400 invalid-json for a body that is not JSON", async () => {
@@ -204,7 +209,7 @@ describe("/api/board", () => {
 
       expect(res.status).toBe(413);
       expect(res.body.code).toBe("payload-too-large");
-      expect(await prisma.board.count()).toBe(0);
+      expect(await testBoards()).toBe(0);
     });
   });
 
