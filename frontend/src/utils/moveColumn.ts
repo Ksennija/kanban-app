@@ -1,4 +1,4 @@
-import type { ColumnType } from '../app/types/kanban';
+import type { ColumnType } from '../types/kanban';
 
 /**
  * Moves a column to `toIndex` (its final position in the list).

@@ -1,4 +1,4 @@
-import type { ColumnType } from '../app/types/kanban';
+import type { ColumnType } from '../types/kanban';
 
 /**
  * Moves a task to `toIndex` inside `toColumnId` (the final index in that column).

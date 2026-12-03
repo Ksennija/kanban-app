@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ColumnType } from '../types/kanban';
-import { moveTaskInColumns } from '../../utils/moveTask';
-import { moveColumnInColumns } from '../../utils/moveColumn';
+import { moveTaskInColumns } from '../utils/moveTask';
+import { moveColumnInColumns } from '../utils/moveColumn';
 
 interface BoardStore {
   columns: ColumnType[];

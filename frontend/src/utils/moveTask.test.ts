@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import type { ColumnType } from '../app/types/kanban';
+import type { ColumnType } from '../types/kanban';
 import { moveTaskInColumns } from './moveTask';
 
 const makeColumns = (): ColumnType[] => [

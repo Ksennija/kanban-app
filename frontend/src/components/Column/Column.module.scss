@@ -1,6 +1,6 @@
 @use 'sass:color';
-@use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
+@use '../../styles/board-variables' as *;
+@use '../../styles/board-mixins' as *;
 
 .column {
   // Phone: most of the screen width, so the next column peeks in.
