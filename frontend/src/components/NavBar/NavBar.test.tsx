@@ -3,6 +3,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import NavBar from "./NavBar";
+import { installFakeBoardApi } from "../../test/fakeBoardApi";
+import { initialColumns, useBoardStore } from "../../store/boardStore";
+import { loadBoard, startSync, stopSync } from "../../store/boardSync";
 
 function renderAt(path: string) {
   render(
@@ -105,6 +108,57 @@ describe("NavBar when signed in", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
+    expect(onLoggedOut).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a board change that is still waiting to be saved", () => {
+    afterEach(() => {
+      stopSync();
+      useBoardStore.setState({ columns: initialColumns });
+    });
+
+    async function withUnsavedChange(logoutStatus: number, putStatus?: number) {
+      const api = installFakeBoardApi(
+        [{ id: "c1", title: "Todo", tasks: [] }],
+        async (url) => {
+          if (url === "/api/logout") return { ok: logoutStatus < 400, status: logoutStatus, json: async () => ({}) };
+          throw new Error(`Unexpected request: ${url}`);
+        },
+      );
+      if (putStatus !== undefined) api.answerNext(putStatus);
+      await loadBoard("user@example.com");
+      startSync();
+      useBoardStore.getState().addTask("c1", "Last minute");
+      const onLoggedOut = renderSignedIn("/board");
+      return { api, onLoggedOut };
+    }
+
+    it("is saved before the session is ended by signing out", async () => {
+      const { api, onLoggedOut } = await withUnsavedChange(200);
+
+      await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+      expect(api.order.filter((c) => c !== "GET /api/board")).toEqual(["PUT /api/board", "POST /api/logout"]);
+      expect(JSON.stringify(api.getBoard())).toContain("Last minute");
+      expect(onLoggedOut).toHaveBeenCalledTimes(1);
+    });
+
+    it("still signs out when saving it fails", async () => {
+      const { onLoggedOut } = await withUnsavedChange(200, 500);
+
+      await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+      expect(onLoggedOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("signs out at once when there is nothing to save", async () => {
+    const api = installFakeBoardApi(null, async () => ({ ok: true, status: 200, json: async () => ({}) }));
+    const onLoggedOut = renderSignedIn("/board");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(api.puts()).toHaveLength(0);
     expect(onLoggedOut).toHaveBeenCalledTimes(1);
   });
 

@@ -1,0 +1,34 @@
+// The line above the board that says whether it is saved.
+.status {
+  min-height: calc(var(--text-xs) * var(--line-height-base));
+  margin: 0 0 var(--space-2);
+  color: var(--muted-strong);
+  font-size: var(--text-xs);
+}
+
+.problem {
+  color: var(--red-text);
+}
+
+// "The board could not be loaded." and its button.
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.retry {
+  padding: 11px 18px;
+  background: var(--brand);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--surface);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--brand-hover);
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { APP_NAME } from "../../config";
 import { logoutUser, type CurrentUser } from "../../api/session";
+import { flushBoardSave } from "../../store/boardSync";
 import styles from "./NavBar.module.scss";
 
 type NavBarProps = { user: CurrentUser | null; onLoggedOut?: () => void };
@@ -53,6 +54,9 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
     setPending(true);
     setError(null);
     try {
+      // Signing out ends the session that saving needs, so a change still waiting goes first. If
+      // that fails the user still signs out.
+      await flushBoardSave().catch(() => undefined);
       if (await logoutUser()) {
         setOpen(false);
         onLoggedOut?.();
