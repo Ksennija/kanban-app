@@ -3,6 +3,7 @@
  *
  *   frontend/src/pages/    screens
  *   frontend/src/api/      talks to the backend (no React)
+ *   frontend/src/utils/    plain functions: no React, no store, no api
  *   backend/src/routes/    talks to the browser (HTTP)
  *   backend/src/domain/    the rules: plain TypeScript, no HTTP, no database
  *   backend/src/db/        talks to Postgres
@@ -50,6 +51,19 @@ module.exports = {
         "frontend/src/api only talks to the backend; keep it free of UI code.",
       from: { path: "^frontend/src/api/", pathNot: "\\.test\\.ts$" },
       to: { path: "node_modules/(react|react-dom)/" },
+    },
+    {
+      name: "utils-are-pure",
+      severity: "error",
+      comment:
+        "frontend/src/utils holds plain functions (moving a task, a storage key), so they can be tested without React, the store or the backend.",
+      from: { path: "^frontend/src/utils/", pathNot: "\\.test\\.tsx?$" },
+      to: {
+        path: [
+          "^frontend/src/(api|pages|components|store)/",
+          "node_modules/(react|react-dom|zustand|@dnd-kit/[^/]+)/",
+        ],
+      },
     },
     {
       name: "domain-is-pure",

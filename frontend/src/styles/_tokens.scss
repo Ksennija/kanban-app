@@ -71,6 +71,11 @@
   --shadow-popover: 0 25px 65px #1a183822;
   --shadow-button: 0 7px 16px #5a45b52b;
 
+  // Sizes
+  --tap-target: 44px; // smallest size of a button or input on a touch screen
+  --board-offset: 280px; // height above a board column: nav bar, signed-in bar, page heading and page padding
+  --board-offset-phone: 228px; // the same on a phone
+
   // Spacing (4px scale)
   --space-1: 4px;
   --space-2: 8px;
