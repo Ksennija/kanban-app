@@ -24,7 +24,7 @@ Each signed-in user's board is saved in the browser's localStorage under `kanban
 - **`PUT /api/board`** (`requireAuth`): body `{ columns }`; 200 `{ columns }` after saving (upsert); 400 `{ code: "invalid-board", message }` for a wrong shape or limits; 413 for a body over the limit (256 kb for this route); 401 without a session.
 - The user id always comes from the session, never from the request.
 - **Layers:** `domain/board/validateBoard.ts` (pure), `db/boardRepository.ts` (`findBoard`, `saveBoard`), `services/boardService.ts` (`loadBoard`, `replaceBoard`), `routes/board.ts` (HTTP only). A dependency-cruiser rule: routes do not import `db/`; added with the new `services/` folder.
-- **Validation rules (domain):** `columns` is an array of at most 20 columns; each column `{ id, title, tasks }` with string `id` and `title` (title 1 to 200 characters after trimming), at most 500 tasks per column; each task `{ id, title }` with the same string rules; column ids unique, task ids unique across the board. Unknown fields are dropped, not stored.
+- **Validation rules (domain):** `columns` is an array of at most 20 columns; each column `{ id, title, tasks }` with string `id` (1 to 100 characters) and `title` (1 to 200 characters after trimming; the saved title is the trimmed one), at most 500 tasks per column; each task `{ id, title }` with the same string rules; column ids unique, task ids unique across the board. Unknown fields are dropped, not stored.
 
 ## Frontend changes
 - `api/board.ts`: `getBoard()` returns the columns or `null` on 404 and throws on other errors; `saveBoard(columns)`. Both use `apiFetch`.
