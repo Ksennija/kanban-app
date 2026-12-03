@@ -24,7 +24,7 @@ describe("NavBar", () => {
     expect(
       screen.getByRole("link", { name: "Sign in" }).getAttribute("href"),
     ).toBe("/signin");
-    expect(screen.queryByRole("link", { name: "Home" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Board" })).toBeNull();
   });
 
   it("marks only the link for the current page", () => {
@@ -76,8 +76,8 @@ describe("NavBar when signed in", () => {
     })) as unknown as typeof fetch;
   }
 
-  it("shows Home and Sign out, but not Sign up or Sign in", () => {
-    renderSignedIn("/home");
+  it("shows Board and Sign out, but not Sign up or Sign in", () => {
+    renderSignedIn("/board");
 
     const nav = screen.getByRole("navigation");
     const names = within(nav)
@@ -86,22 +86,22 @@ describe("NavBar when signed in", () => {
     expect(
       screen.getByRole("link", { name: "My App" }).getAttribute("href"),
     ).toBe("/");
-    expect(names).toEqual(["Home"]);
+    expect(names).toEqual(["Board"]);
     expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();
     expect(screen.queryByRole("link", { name: /sign (up|in)/i })).toBeNull();
   });
 
   it("marks the current page", () => {
-    renderSignedIn("/home");
+    renderSignedIn("/board");
 
     expect(
-      screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+      screen.getByRole("link", { name: "Board" }).getAttribute("aria-current"),
     ).toBe("page");
   });
 
   it("calls onLoggedOut after a successful logout", async () => {
     mockLogout(200);
-    const onLoggedOut = renderSignedIn("/home");
+    const onLoggedOut = renderSignedIn("/board");
 
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
@@ -110,7 +110,7 @@ describe("NavBar when signed in", () => {
 
   it("shows an error and stays signed in when logout fails", async () => {
     mockLogout(500);
-    const onLoggedOut = renderSignedIn("/home");
+    const onLoggedOut = renderSignedIn("/board");
 
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
@@ -124,7 +124,7 @@ describe("NavBar when signed in", () => {
 describe("NavBar mobile menu", () => {
   function renderMenu() {
     render(
-      <MemoryRouter initialEntries={["/home"]}>
+      <MemoryRouter initialEntries={["/board"]}>
         <NavBar user={{ email: "user@example.com" }} />
         <button type="button">Outside</button>
       </MemoryRouter>,
@@ -168,7 +168,7 @@ describe("NavBar mobile menu", () => {
   it("closes on Escape and returns focus to the button", async () => {
     const menu = renderMenu();
     await userEvent.click(menu);
-    screen.getByRole("link", { name: "Home" }).focus();
+    screen.getByRole("link", { name: "Board" }).focus();
 
     await userEvent.keyboard("{Escape}");
 
@@ -189,7 +189,7 @@ describe("NavBar mobile menu", () => {
     const menu = renderMenu();
     await userEvent.click(menu);
 
-    await userEvent.click(screen.getByRole("link", { name: "Home" }));
+    await userEvent.click(screen.getByRole("link", { name: "Board" }));
 
     expect(menu.getAttribute("aria-expanded")).toBe("false");
   });

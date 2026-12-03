@@ -6,7 +6,7 @@ type ErrorPageProps = {
 };
 
 // The page for an address that does not exist, as in frontend/design/error.html. It always offers
-// a way back: to the Home page for a signed-in user, to the sign in page for a visitor.
+// a way back: to the board for a signed-in user, to the sign in page for a visitor.
 export default function ErrorPage({ signedIn }: ErrorPageProps) {
   return (
     <main className={styles.page}>
@@ -15,8 +15,8 @@ export default function ErrorPage({ signedIn }: ErrorPageProps) {
       <p className={styles.text}>
         The page you are looking for does not exist or has moved.
       </p>
-      <Link to={signedIn ? "/home" : "/signin"} className={styles.button}>
-        {signedIn ? "Go to Home" : "Go to sign in"}
+      <Link to={signedIn ? "/board" : "/signin"} className={styles.button}>
+        {signedIn ? "Go to the board" : "Go to sign in"}
       </Link>
     </main>
   );

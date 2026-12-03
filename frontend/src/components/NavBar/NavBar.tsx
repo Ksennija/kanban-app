@@ -6,7 +6,7 @@ import styles from "./NavBar.module.scss";
 
 type NavBarProps = { user: CurrentUser | null; onLoggedOut?: () => void };
 
-const PRIVATE_LINKS = [{ to: "/home", label: "Home" }];
+const PRIVATE_LINKS = [{ to: "/board", label: "Board" }];
 
 function cx(...names: Array<string | false | undefined>) {
   return names.filter(Boolean).join(" ");

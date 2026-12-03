@@ -11,7 +11,7 @@ function renderPage(signedIn: boolean) {
           path="/does-not-exist"
           element={<ErrorPage signedIn={signedIn} />}
         />
-        <Route path="/home" element={<p>The Home page</p>} />
+        <Route path="/board" element={<p>The Board page</p>} />
         <Route path="/signin" element={<p>The sign in page</p>} />
       </Routes>
     </MemoryRouter>
@@ -50,12 +50,12 @@ describe("ErrorPage", () => {
     ).toBe(true);
   });
 
-  it("sends a signed-in user to the Home page", () => {
+  it("sends a signed-in user to the Board page", () => {
     renderPage(true);
 
     expect(
-      screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")
-    ).toBe("/home");
+      screen.getByRole("link", { name: "Go to the board" }).getAttribute("href")
+    ).toBe("/board");
     expect(
       screen.queryByRole("link", { name: "Go to sign in" })
     ).toBeNull();
@@ -69,15 +69,15 @@ describe("ErrorPage", () => {
         .getByRole("link", { name: "Go to sign in" })
         .getAttribute("href")
     ).toBe("/signin");
-    expect(screen.queryByRole("link", { name: "Go to Home" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Go to the board" })).toBeNull();
   });
 
-  it("goes to the Home page when a signed-in user presses the button", async () => {
+  it("goes to the Board page when a signed-in user presses the button", async () => {
     renderPage(true);
 
-    await userEvent.click(screen.getByRole("link", { name: "Go to Home" }));
+    await userEvent.click(screen.getByRole("link", { name: "Go to the board" }));
 
-    expect(screen.getByText("The Home page")).not.toBeNull();
+    expect(screen.getByText("The Board page")).not.toBeNull();
   });
 
   it("goes to the sign in page when a visitor presses the button", async () => {
@@ -95,10 +95,10 @@ describe("ErrorPage", () => {
 
     await userEvent.tab();
     expect(document.activeElement).toBe(
-      screen.getByRole("link", { name: "Go to Home" })
+      screen.getByRole("link", { name: "Go to the board" })
     );
     await userEvent.keyboard("{Enter}");
 
-    expect(screen.getByText("The Home page")).not.toBeNull();
+    expect(screen.getByText("The Board page")).not.toBeNull();
   });
 });

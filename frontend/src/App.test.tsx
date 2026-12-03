@@ -73,43 +73,43 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: "Go to sign in" }).getAttribute("href")).toBe("/signin");
   });
 
-  it("shows the Home page, the user and a navigation bar to a user who is signed in already", async () => {
+  it("shows the Board page, the user and a navigation bar to a user who is signed in already", async () => {
     mockApi({ "GET /api/me": [LOGGED_IN_ME] });
 
-    renderAt("/home");
+    renderAt("/board");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
     expect(screen.getByText("Logged in as user@example.com")).not.toBeNull();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Home" })).not.toBeNull();
+    expect(within(nav).getByRole("link", { name: "Board" })).not.toBeNull();
     expect(within(nav).getByRole("button", { name: "Sign out" })).not.toBeNull();
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: /sign in/i })).toBeNull();
   });
 
-  it.each(["/", "/signin", "/signup"])("sends a signed-in user opening %s to the Home page", async (path) => {
+  it.each(["/", "/signin", "/signup"])("sends a signed-in user opening %s to the Board page", async (path) => {
     mockApi({ "GET /api/me": [LOGGED_IN_ME] });
 
     renderAt(path);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
   });
 
-  it("sends a signed-out user opening /home to the sign in page", async () => {
+  it("sends a signed-out user opening /board to the sign in page", async () => {
     mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
 
-    renderAt("/home");
+    renderAt("/board");
 
     expect(await screen.findByRole("heading", { name: /sign in/i })).not.toBeNull();
   });
 
-  it("shows the Home page after signing in", async () => {
+  it("shows the Board page after signing in", async () => {
     mockApi({ "GET /api/me": [NOT_LOGGED_IN, LOGGED_IN_ME], "POST /api/login": [LOGIN_OK] });
 
     renderAt("/signin");
     await signIn();
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
     expect(screen.getByText("Logged in as user@example.com")).not.toBeNull();
   });
 
@@ -140,14 +140,14 @@ describe("App", () => {
     expect((await screen.findByRole("status")).textContent).toBe("Account created. Sign in to continue.");
 
     await signIn();
-    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
     expect(screen.queryByText("Account created. Sign in to continue.")).toBeNull();
   });
 
   it("returns to the sign in page after signing out, with no message", async () => {
     mockApi({ "GET /api/me": [LOGGED_IN_ME], "POST /api/logout": [LOGOUT_OK] });
 
-    renderAt("/home");
+    renderAt("/board");
     await userEvent.click(await screen.findByRole("button", { name: /sign out/i }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).not.toBeNull();
@@ -161,7 +161,7 @@ describe("App", () => {
       "POST /api/logout": [{ status: 500, body: { code: "server-error", message: "Something went wrong" } }],
     });
 
-    renderAt("/home");
+    renderAt("/board");
     await userEvent.click(await screen.findByRole("button", { name: /sign out/i }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong");
@@ -173,8 +173,8 @@ describe("App", () => {
 
     it("sends the user to the sign in page with a message when any request answers 401", async () => {
       mockApi({ "GET /api/me": [LOGGED_IN_ME], "GET /api/anything": [NOT_LOGGED_IN] });
-      renderAt("/home");
-      await screen.findByRole("heading", { level: 1, name: "Home" });
+      renderAt("/board");
+      await screen.findByRole("heading", { level: 1, name: "Board" });
 
       await act(async () => {
         await apiFetch("/api/anything");
@@ -185,14 +185,14 @@ describe("App", () => {
       expect(screen.queryByText(/user@example\.com/)).toBeNull();
     });
 
-    it("shows the Home page again, without the message, after the user signs in again", async () => {
+    it("shows the Board page again, without the message, after the user signs in again", async () => {
       mockApi({
         "GET /api/me": [LOGGED_IN_ME, LOGGED_IN_ME],
         "GET /api/anything": [NOT_LOGGED_IN],
         "POST /api/login": [LOGIN_OK],
       });
-      renderAt("/home");
-      await screen.findByRole("heading", { level: 1, name: "Home" });
+      renderAt("/board");
+      await screen.findByRole("heading", { level: 1, name: "Board" });
       await act(async () => {
         await apiFetch("/api/anything");
       });
@@ -200,7 +200,7 @@ describe("App", () => {
 
       await signIn();
 
-      expect(await screen.findByRole("heading", { level: 1, name: "Home" })).not.toBeNull();
+      expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
       expect(screen.queryByText(SESSION_ENDED)).toBeNull();
     });
 
@@ -210,7 +210,7 @@ describe("App", () => {
         "POST /api/logout": [LOGOUT_OK],
         "GET /api/late": [NOT_LOGGED_IN],
       });
-      renderAt("/home");
+      renderAt("/board");
       await userEvent.click(await screen.findByRole("button", { name: /sign out/i }));
       await screen.findByRole("heading", { level: 1, name: "Sign in" });
 
