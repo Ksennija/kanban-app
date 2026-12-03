@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ColumnType } from '../types/kanban';
 import { moveTaskInColumns } from '../../utils/moveTask';
+import { moveColumnInColumns } from '../../utils/moveColumn';
 
 interface BoardStore {
   columns: ColumnType[];
@@ -9,6 +10,7 @@ interface BoardStore {
   deleteTask: (columnId: string, taskId: string) => void;
   updateTask: (columnId: string, taskId: string, title: string) => void;
   moveTask: (taskId: string, toColumnId: string, toIndex: number) => void;
+  moveColumn: (columnId: string, toIndex: number) => void;
 }
 
 const initialColumns: ColumnType[] = [
@@ -77,6 +79,12 @@ export const useBoardStore = create<BoardStore>()(
             toColumnId,
             toIndex
           );
+          return columns === state.columns ? state : { columns };
+        }),
+
+      moveColumn: (columnId, toIndex) =>
+        set((state) => {
+          const columns = moveColumnInColumns(state.columns, columnId, toIndex);
           return columns === state.columns ? state : { columns };
         }),
     }),
