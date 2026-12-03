@@ -44,7 +44,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  background: var(--green);
+  background: var(--brand);
   color: var(--surface);
   border-radius: var(--radius-sm);
 }
@@ -124,7 +124,7 @@
 }
 
 .link.active {
-  color: var(--green);
+  color: var(--brand);
   font-weight: var(--weight-extrabold);
 
   @include m.breakpoint-down(bp.$bp-md) {
@@ -169,8 +169,8 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    border-color: var(--green);
-    color: var(--green);
+    border-color: var(--brand);
+    color: var(--brand);
   }
 
   &:disabled {
@@ -184,19 +184,19 @@
 }
 
 .action.active {
-  border-color: var(--green);
-  color: var(--green);
+  border-color: var(--brand);
+  color: var(--brand);
 }
 
 .primary {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--brand);
+  border-color: var(--brand);
   color: var(--surface);
   box-shadow: var(--shadow-button);
 
   &:hover:not(:disabled) {
-    background: var(--green-hover);
-    border-color: var(--green-hover);
+    background: var(--brand-hover);
+    border-color: var(--brand-hover);
     color: var(--surface);
   }
 }

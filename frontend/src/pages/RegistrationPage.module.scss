@@ -27,7 +27,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  background: var(--green);
+  background: var(--brand);
   color: var(--surface);
   border-radius: var(--radius-sm);
 }
@@ -76,7 +76,7 @@
   font: inherit;
 
   &:focus {
-    border-color: var(--green);
+    border-color: var(--brand);
   }
 }
 
@@ -84,7 +84,7 @@
   width: 100%;
   margin-top: var(--space-2);
   padding: var(--space-3) 15px;
-  background: var(--green);
+  background: var(--brand);
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--surface);
@@ -93,7 +93,7 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--green-hover);
+    background: var(--brand-hover);
   }
 
   &:disabled {
