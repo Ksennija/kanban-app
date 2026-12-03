@@ -30,12 +30,25 @@ export async function getBoard(): Promise<LoadBoardResult> {
   }
 }
 
-export async function saveBoard(columns: ColumnType[]): Promise<SaveBoardResult> {
+// Browsers refuse a keepalive request with a body of about 64 kb or more.
+const KEEPALIVE_MAX_BODY = 60_000;
+
+export type SaveBoardOptions = {
+  // The request is allowed to finish after the page has closed. Used when the tab is being hidden.
+  keepalive?: boolean;
+};
+
+export async function saveBoard(
+  columns: ColumnType[],
+  options: SaveBoardOptions = {},
+): Promise<SaveBoardResult> {
   try {
+    const body = JSON.stringify({ columns });
     const res = await apiFetch('/api/board', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ columns }),
+      body,
+      ...(options.keepalive && body.length < KEEPALIVE_MAX_BODY ? { keepalive: true } : {}),
     });
     if (res.ok) return { kind: 'saved' };
     if (res.status === 401) return { kind: 'signed-out' };
