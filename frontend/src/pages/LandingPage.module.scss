@@ -1,0 +1,228 @@
+@use "../styles/breakpoints" as bp;
+@use "../styles/mixins" as m;
+
+// Layout and values follow frontend/design/landing.html.
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) calc(var(--space-8) * 2);
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    padding: var(--space-4) var(--space-3) var(--space-8);
+  }
+}
+
+// — hero —
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--space-5) * 2);
+  align-items: center;
+  padding: calc(var(--space-8) * 2) calc(var(--space-5) * 2);
+  background: var(--gradient-hero);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-xl);
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    grid-template-columns: 1fr;
+    gap: var(--space-7);
+    padding: calc(var(--space-5) * 2) var(--space-5);
+  }
+}
+
+.label {
+  display: inline-block;
+  padding: 5px var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  color: var(--brand);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+}
+
+.title {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-extrabold);
+  line-height: 1.1;
+  letter-spacing: -1.2px;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    font-size: var(--text-3xl);
+  }
+}
+
+.lead {
+  max-width: 46ch;
+  margin: 0 0 var(--space-7);
+  color: var(--muted-strong);
+  font-size: var(--text-lg);
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    font-size: var(--text-md);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+// — buttons (links that look like buttons) —
+
+.button {
+  display: inline-block;
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  color: var(--surface);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--brand-hover);
+    border-color: var(--brand-hover);
+  }
+}
+
+.ghost {
+  background: var(--surface);
+  border-color: var(--brand-border);
+  color: var(--brand);
+
+  &:hover {
+    background: var(--soft);
+    border-color: var(--brand-border);
+  }
+}
+
+.light {
+  background: var(--surface);
+  border-color: var(--surface);
+  color: var(--brand);
+
+  &:hover {
+    background: var(--soft);
+    border-color: var(--soft);
+  }
+}
+
+// — the picture of a board —
+
+.preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface-glass);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+
+  @include m.breakpoint-down(bp.$bp-sm) {
+    grid-template-columns: repeat(2, 1fr);
+
+    .column:nth-child(3) {
+      display: none;
+    }
+  }
+}
+
+.column {
+  padding: 10px;
+  background: var(--column-bg);
+  border-radius: var(--radius-md);
+}
+
+.columnTitle {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+}
+
+.card {
+  margin-bottom: 6px;
+  padding: var(--space-2) 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-task);
+  font-size: var(--text-2xs);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// — features —
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+  margin: calc(var(--space-8) * 2) 0;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    grid-template-columns: 1fr;
+    margin: calc(var(--space-5) * 2) 0;
+  }
+}
+
+.feature {
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  background: var(--soft);
+  border-radius: var(--radius-md);
+  color: var(--brand);
+  font-size: var(--text-xl);
+}
+
+.featureTitle {
+  margin: 0 0 6px;
+  font-size: var(--text-lg);
+}
+
+.featureText {
+  margin: 0;
+  color: var(--muted-strong);
+}
+
+// — closing call to action —
+
+.cta {
+  padding: calc(var(--space-6) * 2) var(--space-6);
+  background: var(--gradient-brand);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-button);
+  color: var(--surface);
+  text-align: center;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    padding: calc(var(--space-5) * 2) var(--space-5);
+  }
+}
+
+.ctaTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+  letter-spacing: -0.6px;
+}
+
+.ctaText {
+  margin: 0 0 var(--space-6);
+  color: var(--on-brand);
+}

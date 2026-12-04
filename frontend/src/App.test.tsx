@@ -59,17 +59,52 @@ describe("App", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows the sign in page at / and at /signin when signed out, with no navigation bar", async () => {
-    mockApi({ "GET /api/me": [NOT_LOGGED_IN, NOT_LOGGED_IN] });
+  it("shows the landing page at / when signed out, under the navigation bar", async () => {
+    mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
 
-    const { unmount } = renderAt("/");
-    expect(await screen.findByRole("heading", { name: /sign in/i })).not.toBeNull();
-    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
-    unmount();
+    renderAt("/");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+    ).not.toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Sign up" })).not.toBeNull();
+    expect(within(nav).getByRole("link", { name: "Sign in" })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+  });
+
+  it("shows the sign in page at /signin when signed out, with no navigation bar", async () => {
+    mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
 
     renderAt("/signin");
+
     expect(await screen.findByRole("heading", { name: /sign in/i })).not.toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull();
+  });
+
+  it("goes from the landing page to sign up with Get started, and to sign in with I already have an account", async () => {
+    mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
+    renderAt("/");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Get started" }));
+    expect(await screen.findByRole("heading", { name: /sign up/i })).not.toBeNull();
+
+    await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+    await userEvent.click(await screen.findByRole("link", { name: "I already have an account" }));
+    expect(await screen.findByRole("heading", { name: /sign in/i })).not.toBeNull();
+  });
+
+  it("goes back to the landing page from the logo on the sign in page", async () => {
+    mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
+    renderAt("/signin");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Kanban" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+    ).not.toBeNull();
   });
 
   it("shows the error page at an unknown URL, with a way back", async () => {
