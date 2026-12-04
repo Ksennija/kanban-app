@@ -43,6 +43,7 @@ const PAIRS: Array<[string, string]> = [
   ["--muted-strong", "--bg"], ["--muted-strong", "--surface"], ["--muted-strong", "--column-bg"], ["--muted-strong", "--soft"],
   ["--brand", "--bg"], ["--brand", "--surface"], ["--brand", "--soft"],
   ["--on-accent", "--brand"], ["--on-accent", "--brand-hover"], ["--on-accent", "--brand-mid"],
+  ["--on-brand", "--brand"], ["--on-brand", "--brand-mid"], // the banner's second line, over both ends of its gradient
   ["--red-text", "--red-soft"], ["--red-text", "--surface"],
   ["--positive", "--surface"],
 ];
