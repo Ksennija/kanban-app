@@ -7,6 +7,7 @@ import PageHeader from "../components/PageHeader/PageHeader";
 import {
   endSync,
   loadBoard,
+  resolveConflict,
   startSync,
   stopSync,
   useBoardSaveState,
@@ -25,10 +26,32 @@ const SAVE_STATUS: Record<SaveState, string> = {
   saved: "Saved",
   failed: "Could not save. Retrying…",
   rejected: "This board could not be saved.",
+  conflict: "", // shown as its own notice, see ConflictNotice
 };
+
+// The board was changed in another tab or on another device since this tab loaded it, so saving
+// would overwrite that change. Nothing is saved until the user chooses.
+function ConflictNotice() {
+  return (
+    <div role="alert" className={styles.conflict}>
+      <p className={styles.conflictText}>
+        This board was changed in another tab or device. Your latest changes are not saved.
+      </p>
+      <div className={styles.conflictActions}>
+        <button type="button" className={styles.retry} onClick={() => void resolveConflict("load")}>
+          Load the latest
+        </button>
+        <button type="button" className={styles.secondary} onClick={() => void resolveConflict("keep")}>
+          Keep my version
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function SaveStatus() {
   const state = useBoardSaveState((s) => s.state);
+  if (state === "conflict") return <ConflictNotice />;
   const problem = state === "failed" || state === "rejected";
   // The live region stays on the page, so a screen reader announces each change of its text.
   return (
