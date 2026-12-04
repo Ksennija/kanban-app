@@ -2,6 +2,8 @@
 // Every value is defined once, here. Use var(--name) everywhere else.
 
 :root {
+  color-scheme: light;
+
   // Colors
   --ink: #222036;
   --muted: #7b7996;
@@ -26,6 +28,7 @@
   --brand-border: #d9d6f2;
   --brand-border-strong: #bfb9e8;
   --on-brand: #e3e0f7; // text on brand backgrounds
+  --on-accent: #ffffff; // text and icons on --brand and --gradient-brand (not --surface: that turns dark)
   --track: #ecebf6;
   --column-bg: #eeedf8; // a board column, a step darker than --bg so white cards stand out
   --surface-glass: #ffffffb8;
@@ -87,4 +90,46 @@
   --space-6: 24px;
   --space-7: 28px;
   --space-8: 32px;
+}
+
+// The dark theme: the same tokens, deep indigo-tinted. Chosen with a contrast check (tokens.test.ts
+// keeps it honest). Switched by data-theme on <html>, set by the script in index.html and by the
+// button in the navigation bar. Only colours and shadows change; spacing, radii and type do not.
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ink: #ece9fb;
+  --muted: #9d99bd;
+  --line: #322d5e;
+  --bg: #100e22;
+  --surface: #201c42;
+  --brand: #a093f4;
+  --brand-hover: #bbb1f8;
+  --soft: #2a2552;
+  --positive: #4fcf97;
+  --red: #e47a70;
+  --red-soft: #3a1d2a;
+  --red-text: #f0a8a1;
+  --red-border: #7a3a3a;
+  --focus-ring: #a093f499;
+  --backdrop: #05040fcc;
+
+  --muted-strong: #b9b5d6;
+  --brand-mid: #b7acf8;
+  --brand-light: #6f63c2;
+  --brand-border: #3a3470;
+  --brand-border-strong: #4d4690;
+  --on-brand: #2b2557;
+  --on-accent: #14112b;
+  --track: #26224a;
+  --column-bg: #181533;
+  --surface-glass: #201c42b8;
+  --surface-glass-strong: #201c42d9;
+  --hero-start: #15122e;
+  --hero-end: #1a1736;
+
+  --shadow-card: 0 12px 32px #00000066;
+  --shadow-task: 0 1px 2px #0000004d, 0 2px 6px #00000040;
+  --shadow-popover: 0 25px 65px #00000080;
+  --shadow-button: 0 7px 16px #00000059;
 }

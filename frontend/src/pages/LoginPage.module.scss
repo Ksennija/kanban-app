@@ -28,7 +28,7 @@
   width: 34px;
   height: 34px;
   background: var(--brand);
-  color: var(--surface);
+  color: var(--on-accent);
   border-radius: var(--radius-sm);
 }
 
@@ -87,7 +87,7 @@
   background: var(--brand);
   border: 0;
   border-radius: var(--radius-sm);
-  color: var(--surface);
+  color: var(--on-accent);
   font: inherit;
   font-weight: var(--weight-bold);
   cursor: pointer;

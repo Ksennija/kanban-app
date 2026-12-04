@@ -139,7 +139,9 @@ describe("App", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-      expect(confirmSpy).toHaveBeenCalledWith("Your latest changes could not be saved. Leave anyway?");
+      await waitFor(() =>
+        expect(confirmSpy).toHaveBeenCalledWith("Your latest changes could not be saved. Leave anyway?"),
+      );
       expect(screen.getByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
       expect(screen.getByText("Cannot be saved")).not.toBeNull();
 
@@ -165,7 +167,9 @@ describe("App", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-      expect(confirmSpy).toHaveBeenCalledWith("You have text in a new task that has not been added. Leave anyway?");
+      await waitFor(() =>
+        expect(confirmSpy).toHaveBeenCalledWith("You have text in a new task that has not been added. Leave anyway?"),
+      );
       expect(screen.getByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
       expect((screen.getAllByPlaceholderText("New task...")[0] as HTMLInputElement).value).toBe("Half written");
 

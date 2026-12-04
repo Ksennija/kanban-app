@@ -144,3 +144,35 @@ One commit each, with `pnpm test` and `pnpm build` green after every step:
 1. Install `sass` and `@fontsource/inter`
 2. Add `src/styles/` with the tokens, mixins and base styles, wire `main.scss` into `main.tsx`, and delete `index.css` and `App.css`
 3. Change `--muted` in `signin.html` and `signup.html`
+
+## Dark theme
+
+The same tokens with other values, set on `:root[data-theme="dark"]` in `_tokens.scss` (spec: `spec/dark-mode.md`). Deep indigo-tinted: the backgrounds and greys lean toward the light theme's hue, and the accent is a lighter indigo. Only colours and the four shadows change; spacing, radii and type are shared. `tokens.test.ts` reads the file and checks every pair below in both themes.
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `--bg` | `#f5f5fc` | `#100e22` | the page |
+| `--column-bg` | `#eeedf8` | `#181533` | a board column |
+| `--surface` | `#ffffff` | `#201c42` | cards, bars, inputs |
+| `--soft` | `#e9e8f9` | `#2a2552` | labels, hover fills |
+| `--line` | `#e4e3f1` | `#322d5e` | borders |
+| `--ink` | `#222036` | `#ece9fb` | text |
+| `--muted-strong` | `#5d5b78` | `#b9b5d6` | secondary text |
+| `--muted` | `#7b7996` | `#9d99bd` | placeholders |
+| `--brand` | `#5a45b5` | `#a093f4` | accent: buttons, links |
+| `--brand-hover` | `#483699` | `#bbb1f8` | accent on hover (lighter in dark) |
+| `--brand-mid` | `#7762cf` | `#b7acf8` | end of `--gradient-brand` |
+| `--on-accent` (new) | `#ffffff` | `#14112b` | text and icons on `--brand` and `--gradient-brand` |
+| `--on-brand` | `#e3e0f7` | `#2b2557` | secondary text on the banner |
+| `--positive` | `#27845b` | `#4fcf97` | the save tick |
+| `--red-text` / `--red-soft` | `#8f3a33` / `#fbeeec` | `#f0a8a1` / `#3a1d2a` | error text on its box |
+
+The other colour tokens (`--red`, `--red-border`, `--focus-ring`, `--backdrop`, `--brand-light`, `--brand-border`, `--brand-border-strong`, `--track`, the glass surfaces and the hero ends) have dark values too; see `_tokens.scss`. The dark shadows are black with transparency.
+
+**Why `--on-accent`:** text on a brand-coloured background used `--surface`, which is white in the light theme and dark in the dark one. `--on-accent` is white in light and a dark indigo in dark, so the label on the lighter dark accent stays readable. No style may use `color: var(--surface)` any more (a test checks it).
+
+**Rules the pairs meet (at least 4.5:1, in both themes):** `--ink` and `--muted-strong` on `--bg`, `--surface`, `--column-bg` and `--soft`; `--brand` on `--bg`, `--surface` and `--soft`; `--on-accent` on `--brand`, `--brand-hover` and `--brand-mid`; `--red-text` on `--red-soft` and `--surface`; `--positive` on `--surface`. A card is lighter than its column by at least 1.08:1, and in the dark theme the page, the column and the card get lighter in that order.
+
+**Known, not changed here:** in the light theme `--on-brand` (the banner's second line) on the right end of the banner gradient is about 3.7:1; the dark theme does not have this problem.
+
+**The button** is a square moon or sun in the navigation bar; in the phone menu it is a full-width button with the words "Dark mode".
