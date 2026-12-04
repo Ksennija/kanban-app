@@ -6,11 +6,13 @@ import {
   endSync,
   flushBoardSave,
   hasUnsavedChanges,
+  hasUnsavedWork,
   loadBoard,
   startSync,
   stopSync,
   useBoardSaveState,
 } from "./boardSync";
+import { clearDraft, reportDraft } from "./boardDrafts";
 import { initialColumns, useBoardStore } from "./boardStore";
 
 const EMAIL = "ann@example.com";
@@ -479,7 +481,7 @@ describe("boardSync", () => {
       await loadBoard(EMAIL);
       startSync();
 
-      expect(await confirmLeaveBoard(QUESTION)).toBe(true);
+      expect(await confirmLeaveBoard("Leave")).toBe(true);
       expect(confirmSpy).not.toHaveBeenCalled();
     });
 
@@ -489,7 +491,7 @@ describe("boardSync", () => {
       startSync();
       add("one");
 
-      expect(await confirmLeaveBoard(QUESTION)).toBe(true);
+      expect(await confirmLeaveBoard("Leave")).toBe(true);
 
       expect(api.puts()).toHaveLength(1);
       expect(confirmSpy).not.toHaveBeenCalled();
@@ -506,7 +508,7 @@ describe("boardSync", () => {
       add("one");
       api.answerNext(status);
 
-      await confirmLeaveBoard(QUESTION);
+      await confirmLeaveBoard("Leave");
 
       expect(confirmSpy).toHaveBeenCalledTimes(1);
       expect(confirmSpy).toHaveBeenCalledWith(QUESTION);
@@ -519,11 +521,11 @@ describe("boardSync", () => {
       add("one");
       api.answerNext(500);
       confirmSpy.mockReturnValue(false);
-      expect(await confirmLeaveBoard(QUESTION)).toBe(false);
+      expect(await confirmLeaveBoard("Leave")).toBe(false);
 
       api.answerNext(500);
       confirmSpy.mockReturnValue(true);
-      expect(await confirmLeaveBoard(QUESTION)).toBe(true);
+      expect(await confirmLeaveBoard("Leave")).toBe(true);
     });
 
     it("leaves the board and the retry as they were when the user stays", async () => {
@@ -533,12 +535,97 @@ describe("boardSync", () => {
       add("one");
       api.answerNext(500);
       confirmSpy.mockReturnValue(false);
-      await confirmLeaveBoard(QUESTION);
+      await confirmLeaveBoard("Leave");
 
       await later(2000);
 
       // Staying leaves the retry running, and it saves the change.
       expect(api.getBoard()).toEqual(useBoardStore.getState().columns);
+      expect(hasUnsavedChanges()).toBe(false);
+    });
+  });
+
+  describe("confirmLeaveBoard and text typed in a New task field", () => {
+    const DRAFT = "You have text in a new task that has not been added.";
+    const UNSAVED = "Your latest changes could not be saved.";
+    let confirmSpy: ReturnType<typeof jest.spyOn>;
+    beforeEach(() => {
+      confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
+    });
+    afterEach(() => {
+      clearDraft("c1");
+    });
+
+    it("asks about the text when everything else is saved, and does not try to save", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      reportDraft("c1", "Not added yet");
+
+      expect(await confirmLeaveBoard("Leave")).toBe(false);
+
+      expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`);
+      expect(api.puts()).toHaveLength(0);
+    });
+
+    it("uses the action in the question", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      reportDraft("c1", "Not added yet");
+
+      await confirmLeaveBoard("Sign out");
+
+      expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Sign out anyway?`);
+    });
+
+    it("says both in one question when saving has failed too", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+      api.answerNext(500);
+      reportDraft("c1", "Not added yet");
+
+      await confirmLeaveBoard("Leave");
+
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(confirmSpy).toHaveBeenCalledWith(`${UNSAVED} ${DRAFT} Leave anyway?`);
+    });
+
+    it("saves what is waiting and asks only about the text when that works", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+      reportDraft("c1", "Not added yet");
+
+      await confirmLeaveBoard("Leave");
+
+      expect(api.puts()).toHaveLength(1);
+      expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`);
+    });
+
+    it("does not ask once the text is gone", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      reportDraft("c1", "Not added yet");
+      reportDraft("c1", "");
+
+      expect(await confirmLeaveBoard("Leave")).toBe(true);
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    it("counts as unsaved work, but not as an unsaved board change", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      expect(hasUnsavedWork()).toBe(false);
+
+      reportDraft("c1", "Not added yet");
+
+      expect(hasUnsavedWork()).toBe(true);
       expect(hasUnsavedChanges()).toBe(false);
     });
   });
@@ -613,6 +700,18 @@ describe("boardSync", () => {
       await later(2000); // the retry works
 
       expect(status()).toBe("saved");
+      expect(closeTab()).toBe(false);
+    });
+
+    it("asks while text typed in a New task field has not been added, even when everything is saved", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      reportDraft("c1", "Not added yet");
+
+      expect(closeTab()).toBe(true);
+
+      clearDraft("c1");
       expect(closeTab()).toBe(false);
     });
 

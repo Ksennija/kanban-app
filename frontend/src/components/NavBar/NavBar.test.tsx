@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import NavBar from "./NavBar";
 import { installFakeBoardApi } from "../../test/fakeBoardApi";
+import { clearDraft, reportDraft } from "../../store/boardDrafts";
 import { initialColumns, useBoardStore } from "../../store/boardStore";
 import { loadBoard, startSync, stopSync } from "../../store/boardSync";
 
@@ -156,6 +157,7 @@ describe("NavBar when signed in", () => {
 
     afterEach(() => {
       stopSync();
+      clearDraft("c1");
       useBoardStore.setState({ columns: initialColumns });
     });
 
@@ -270,6 +272,63 @@ describe("NavBar when signed in", () => {
 
       expect(api.order).toContain("POST /api/logout");
       expect(onLoggedOut).toHaveBeenCalledTimes(1);
+    });
+
+    describe("text typed in a New task field and not added", () => {
+      const DRAFT = "You have text in a new task that has not been added.";
+
+      it("makes the logo ask, and Cancel keeps the user on the page", async () => {
+        const { api } = await setUp({ change: false });
+        reportDraft("c1", "Not added yet");
+
+        await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+        expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`);
+        expect(where()).toBe("/board");
+        expect(api.puts()).toHaveLength(0);
+      });
+
+      it("lets the logo through when the user says yes", async () => {
+        await setUp({ change: false });
+        reportDraft("c1", "Not added yet");
+        confirmSpy.mockReturnValue(true);
+
+        await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+        expect(where()).toBe("/");
+      });
+
+      it("makes the Board link ask", async () => {
+        await setUp({ change: false, path: "/" });
+        reportDraft("c1", "Not added yet");
+
+        await userEvent.click(screen.getByRole("link", { name: "Board" }));
+
+        expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`);
+        expect(where()).toBe("/");
+      });
+
+      it("makes Sign out ask, and Cancel sends no logout request", async () => {
+        const { api, onLoggedOut } = await setUp({ change: false });
+        reportDraft("c1", "Not added yet");
+
+        await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+        expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Sign out anyway?`);
+        expect(api.order).not.toContain("POST /api/logout");
+        expect(onLoggedOut).not.toHaveBeenCalled();
+      });
+
+      it("does not ask when the field is empty again", async () => {
+        await setUp({ change: false });
+        reportDraft("c1", "Not added yet");
+        reportDraft("c1", "");
+
+        await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(where()).toBe("/");
+      });
     });
 
     it("signs out without a question when the change can be saved", async () => {

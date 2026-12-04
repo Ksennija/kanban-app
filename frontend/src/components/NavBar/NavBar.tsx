@@ -2,15 +2,12 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { APP_NAME } from "../../config";
 import { logoutUser, type CurrentUser } from "../../api/session";
-import { confirmLeaveBoard, hasUnsavedChanges } from "../../store/boardSync";
+import { confirmLeaveBoard, hasUnsavedWork } from "../../store/boardSync";
 import styles from "./NavBar.module.scss";
 
 type NavBarProps = { user: CurrentUser | null; onLoggedOut?: () => void };
 
 const PRIVATE_LINKS = [{ to: "/board", label: "Board" }];
-
-const LEAVE_QUESTION = "Your latest changes could not be saved. Leave anyway?";
-const SIGN_OUT_QUESTION = "Your latest changes could not be saved. Sign out anyway?";
 
 function cx(...names: Array<string | false | undefined>) {
   return names.filter(Boolean).join(" ");
@@ -53,15 +50,15 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
     if ((event.target as HTMLElement).closest("a")) setOpen(false);
   }
 
-  // A link away from the page. When the board has changes that could not be saved the user is asked
-  // first (see confirmLeaveBoard); with nothing unsaved the link works as it always did. A click
+  // A link away from the page. When leaving would lose something (a change that could not be saved,
+  // or text in a New task field that was not added) the user is asked first (see confirmLeaveBoard); with nothing unsaved the link works as it always did. A click
   // that opens another tab (Ctrl, Cmd, Shift, Alt or another button) leaves the board where it is.
   async function guardLink(event: MouseEvent<HTMLAnchorElement>, to: string) {
     const opensElsewhere =
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (event.defaultPrevented || opensElsewhere || !hasUnsavedChanges()) return;
+    if (event.defaultPrevented || opensElsewhere || !hasUnsavedWork()) return;
     event.preventDefault();
-    if (await confirmLeaveBoard(LEAVE_QUESTION)) navigate(to);
+    if (await confirmLeaveBoard("Leave")) navigate(to);
   }
 
   async function handleLogout() {
@@ -70,8 +67,9 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
     setError(null);
     try {
       // Signing out ends the session that saving needs, so a change still waiting is saved first. If
-      // that cannot be done the user is asked whether to sign out anyway.
-      if (!(await confirmLeaveBoard(SIGN_OUT_QUESTION))) return;
+      // that cannot be done, or text in a New task field was not added, the user is asked whether to sign out
+      // anyway.
+      if (!(await confirmLeaveBoard("Sign out"))) return;
       if (await logoutUser()) {
         setOpen(false);
         onLoggedOut?.();
