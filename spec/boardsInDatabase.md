@@ -38,7 +38,7 @@ Each signed-in user's board is saved in the browser's localStorage under `kanban
 - Server or network down on load: "The board could not be loaded." with Try again; no fallback to localStorage.
 - Server or network down on save: status "Could not save. Retrying…", the board stays on screen and in memory, retry with a delay; the next successful save sends the latest board.
 - Invalid or oversized board (a bug or a tampered request): 400 or 413; the frontend shows "Could not save" and keeps retrying only for network and 5xx errors, not for 400 or 413.
-- The same user in two tabs: last write wins (accepted for this version).
+- The same user in two tabs: was "last write wins" in this first version; now a save from an out-of-date copy is refused and the user chooses (`spec/two-tabs.md`).
 
 ## Acceptance criteria
 1. `GET /api/board` and `PUT /api/board` answer 401 without a session.
@@ -60,7 +60,7 @@ Each signed-in user's board is saved in the browser's localStorage under `kanban
 
 ## Assumptions
 - One board per user; the whole board is saved in one request. A board is a few kilobytes.
-- Last write wins; no conflict detection or offline mode in this version.
+- No offline mode. (Last write wins was the first version's rule; conflict detection came with `spec/two-tabs.md`.)
 - The existing rate limit and session behaviour are unchanged.
 
 ## Out of scope

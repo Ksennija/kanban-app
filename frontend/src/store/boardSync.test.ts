@@ -8,6 +8,7 @@ import {
   hasUnsavedChanges,
   hasUnsavedWork,
   loadBoard,
+  resolveConflict,
   startSync,
   stopSync,
   useBoardSaveState,
@@ -726,6 +727,383 @@ describe("boardSync", () => {
       stopSync();
 
       expect(closeTab()).toBe(false);
+    });
+  });
+
+  describe("two tabs", () => {
+    const theirs = [{ id: "x1", title: "Theirs", tasks: [{ id: "xt1", title: "From the other tab" }] }];
+    const third = [{ id: "y1", title: "Third", tasks: [] }];
+    const setVisibility = (state: "visible" | "hidden") =>
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    const becomeVisible = () => {
+      setVisibility("visible");
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    afterEach(() => setVisibility("visible"));
+
+    describe("the version a save starts from", () => {
+      it("is the version that was loaded", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+
+        add("one");
+        await later(800);
+
+        expect(api.puts()[0].body).toMatchObject({ baseVersion: 1 });
+      });
+
+      it("is the version the last save returned, so a tab never conflicts with itself", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+
+        add("one");
+        await later(800);
+        add("two");
+        await later(800);
+        add("three");
+        await later(800);
+
+        expect(api.puts().map((c) => (c.body as { baseVersion: number }).baseVersion)).toEqual([1, 2, 3]);
+        expect(status()).toBe("saved");
+        expect(api.getVersion()).toBe(4);
+      });
+
+      it("is 0 for the first save of a user with no board, then the version that came back", async () => {
+        const api = installFakeBoardApi(null);
+        await loadBoard(EMAIL);
+        startSync();
+
+        add("one");
+        await later(800);
+        add("two");
+        await later(800);
+
+        expect(api.puts().map((c) => (c.body as { baseVersion: number }).baseVersion)).toEqual([0, 1]);
+        expect(status()).toBe("saved");
+      });
+
+      it("is 0 for the import of the old local board", async () => {
+        const api = installFakeBoardApi(null);
+        seedLocal(localBoard);
+
+        await loadBoard(EMAIL);
+
+        expect(api.puts()[0].body).toMatchObject({ baseVersion: 0 });
+      });
+
+      it("uses the server's board, and does not overwrite it, when the board was created while importing", async () => {
+        const api = installFakeBoardApi(null);
+        seedLocal(localBoard);
+        api.beforeNextPut(() => api.setBoard(theirs)); // another tab created the board meanwhile
+
+        expect(await loadBoard(EMAIL)).toBe("ready");
+        startSync();
+
+        expect(useBoardStore.getState().columns).toEqual(theirs);
+        expect(api.getBoard()).toEqual(theirs);
+        expect(hasUnsavedChanges()).toBe(false);
+        expect(status()).toBe("idle");
+        add("next");
+        await later(800);
+        expect(api.puts()[1].body).toMatchObject({ baseVersion: 1 });
+      });
+    });
+
+    describe("when the board was changed elsewhere", () => {
+      async function conflict() {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        api.setBoard(theirs); // the other tab saved: version 2
+        add("mine");
+        await later(800);
+        return api;
+      }
+
+      it("goes to the conflict state and stops saving and retrying", async () => {
+        const api = await conflict();
+
+        expect(status()).toBe("conflict");
+        await later(60_000);
+        add("more");
+        await later(60_000);
+
+        expect(api.puts()).toHaveLength(1);
+        expect(api.getBoard()).toEqual(theirs);
+        expect(hasUnsavedChanges()).toBe(true);
+      });
+
+      it("does not re-send the board when a save is forced (flush)", async () => {
+        const api = await conflict();
+
+        await flushBoardSave();
+
+        expect(api.puts()).toHaveLength(1);
+        expect(status()).toBe("conflict");
+      });
+
+      it("Load the latest: shows the server's board, drops the local changes and saves from the new version", async () => {
+        const api = await conflict();
+
+        await resolveConflict("load");
+
+        expect(useBoardStore.getState().columns).toEqual(theirs);
+        expect(status()).toBe("idle");
+        expect(hasUnsavedChanges()).toBe(false);
+        add("after");
+        await later(800);
+        expect(api.puts()[1].body).toMatchObject({ baseVersion: 2 });
+        expect(status()).toBe("saved");
+      });
+
+      it("Keep my version: saves the local board over the server's, from the server's version", async () => {
+        const api = await conflict();
+        const mine = useBoardStore.getState().columns;
+
+        await resolveConflict("keep");
+
+        expect(api.puts()).toHaveLength(2);
+        expect(api.puts()[1].body).toMatchObject({ baseVersion: 2 });
+        expect(api.getBoard()).toEqual(mine);
+        expect(api.getVersion()).toBe(3);
+        expect(status()).toBe("saved");
+        expect(hasUnsavedChanges()).toBe(false);
+      });
+
+      it("Keep my version can conflict again when the board changed once more", async () => {
+        const api = await conflict();
+        api.beforeNextPut(() => api.setBoard(third));
+
+        await resolveConflict("keep");
+
+        expect(status()).toBe("conflict");
+        expect(api.getBoard()).toEqual(third);
+        await resolveConflict("load");
+        expect(useBoardStore.getState().columns).toEqual(third);
+        expect(status()).toBe("idle");
+      });
+
+      it("turns a missing server board into the starting board when loading the latest", async () => {
+        const api = await conflict();
+        api.setBoard(null);
+        api.beforeNextPut(() => undefined);
+        await resolveConflict("keep"); // base 2 but there is no board: conflict with no board
+
+        expect(status()).toBe("conflict");
+        await resolveConflict("load");
+
+        expect(useBoardStore.getState().columns).toEqual(initialColumns);
+        expect(status()).toBe("idle");
+      });
+
+      it("does nothing when there is no conflict to resolve", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+
+        await resolveConflict("load");
+        await resolveConflict("keep");
+
+        expect(api.puts()).toHaveLength(0);
+        expect(useBoardStore.getState().columns).toEqual(saved);
+      });
+
+      it("makes leaving ask, with its own reason, and does not re-send the board", async () => {
+        const api = await conflict();
+        const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
+
+        expect(await confirmLeaveBoard("Leave")).toBe(false);
+
+        expect(confirmSpy).toHaveBeenCalledWith(
+          "This board was changed somewhere else and your latest changes are not saved. Leave anyway?",
+        );
+        expect(api.puts()).toHaveLength(1);
+      });
+
+      it("makes closing the tab ask", async () => {
+        await conflict();
+        const event = new Event("beforeunload", { cancelable: true });
+
+        window.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+      });
+
+      it("stops asking once the user has chosen to load the latest", async () => {
+        await conflict();
+        await resolveConflict("load");
+        const event = new Event("beforeunload", { cancelable: true });
+
+        window.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(false);
+      });
+
+      it("forgets the conflict when the sync stops", async () => {
+        const api = await conflict();
+
+        stopSync();
+        await loadBoard(EMAIL);
+        startSync();
+
+        expect(status()).toBe("idle");
+        add("fresh");
+        await later(800);
+        expect(api.puts().length).toBeGreaterThanOrEqual(2);
+      });
+    });
+
+    describe("when the tab becomes visible", () => {
+      it("shows a newer board when nothing is unsaved", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        api.setBoard(theirs);
+
+        becomeVisible();
+        await later(0);
+
+        expect(useBoardStore.getState().columns).toEqual(theirs);
+        expect(api.puts()).toHaveLength(0);
+        expect(hasUnsavedChanges()).toBe(false);
+        add("mine");
+        await later(800);
+        expect(api.puts()[0].body).toMatchObject({ baseVersion: 2 });
+        expect(status()).toBe("saved");
+      });
+
+      it("leaves the board alone when the version is the same", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        const before = useBoardStore.getState().columns;
+
+        becomeVisible();
+        await later(0);
+
+        expect(api.gets()).toHaveLength(2);
+        expect(useBoardStore.getState().columns).toBe(before);
+      });
+
+      it("does not fetch while a change waits to be saved, and keeps it", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        add("mine");
+        api.setBoard(theirs);
+
+        becomeVisible();
+        await later(0);
+
+        expect(api.gets()).toHaveLength(1);
+        expect(titles()).toContain("mine");
+      });
+
+      it("does not fetch while a save is being sent", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        add("mine");
+        api.hold();
+        await later(800);
+
+        becomeVisible();
+        await later(0);
+
+        expect(api.gets()).toHaveLength(1);
+        api.release();
+      });
+
+      it("does not fetch after a save has failed", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        api.answerNext(500);
+        add("mine");
+        await later(800);
+        expect(status()).toBe("failed");
+
+        becomeVisible();
+        await later(0);
+
+        expect(api.gets()).toHaveLength(1);
+        expect(titles()).toContain("mine");
+      });
+
+      it("does not fetch while a conflict waits for the user", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        api.setBoard(theirs);
+        add("mine");
+        await later(800);
+        expect(status()).toBe("conflict");
+
+        becomeVisible();
+        await later(0);
+
+        expect(api.gets()).toHaveLength(1);
+        expect(titles()).toContain("mine");
+      });
+
+      it("drops the answer when the user changed something while it was on its way", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        api.setBoard(theirs);
+        api.hold();
+
+        becomeVisible();
+        await later(0);
+        add("mine");
+        api.release();
+        await later(0);
+
+        expect(titles()).toContain("mine");
+        expect(titles()).not.toContain("From the other tab");
+      });
+
+      it("ignores a fetch that fails", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        const before = useBoardStore.getState().columns;
+        api.answerNext(500);
+
+        becomeVisible();
+        await later(0);
+
+        expect(useBoardStore.getState().columns).toBe(before);
+        expect(status()).toBe("idle");
+      });
+
+      it("does nothing once the sync has stopped", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+        stopSync();
+        api.setBoard(theirs);
+
+        becomeVisible();
+        await later(0);
+
+        expect(api.gets()).toHaveLength(1);
+        expect(useBoardStore.getState().columns).toEqual(saved);
+      });
+
+      it("does not fetch when the tab is hidden", async () => {
+        const api = installFakeBoardApi(saved);
+        await loadBoard(EMAIL);
+        startSync();
+
+        setVisibility("hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+        await later(0);
+
+        expect(api.gets()).toHaveLength(1);
+      });
     });
   });
 

@@ -32,3 +32,46 @@
     background: var(--brand-hover);
   }
 }
+
+// "This board was changed in another tab or device", with its two buttons.
+.conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--soft);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+
+.conflictText {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.conflictActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// The second button of a pair: the same shape as .retry, quieter.
+.secondary {
+  padding: 11px 18px;
+  background: var(--surface);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-sm);
+  color: var(--brand);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--soft);
+    border-color: var(--brand);
+  }
+}

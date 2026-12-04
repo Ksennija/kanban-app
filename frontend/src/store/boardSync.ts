@@ -16,7 +16,8 @@ export type SaveState =
   | 'saving' // a change waits to be sent, or is being sent
   | 'saved'
   | 'failed' // the last save failed; trying again
-  | 'rejected'; // the server refused this board; not trying again
+  | 'rejected' // the server refused this board; not trying again
+  | 'conflict'; // the board was changed somewhere else; waiting for the user to choose
 
 export const useBoardSaveState = create<{ state: SaveState }>(() => ({ state: 'idle' }));
 const setStatus = (state: SaveState) => useBoardSaveState.setState({ state });
@@ -29,6 +30,12 @@ const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 30000];
 // The columns as last loaded from or saved to the server. A board is unsaved when the store holds
 // another array: every real change in the store creates a new one, and loading sets this one.
 let baseline: ColumnType[] | null = null;
+// The version of the board on the server that `baseline` is. A save says it started from this
+// version, and the server refuses it when the board has changed since (0: there is no board yet).
+let version = 0;
+// Set when a save was refused because the board was changed somewhere else: what the server has now.
+// While it is set nothing is saved; the user chooses with resolveConflict.
+let conflict: { columns: ColumnType[] | null; version: number } | null = null;
 // Raised by stopSync and by every load. An answer that arrives for an older number is ignored.
 let generation = 0;
 let unsubscribe: (() => void) | null = null;
@@ -46,8 +53,9 @@ function clearTimers() {
   retryTimer = null;
 }
 
-function applyBoard(columns: ColumnType[]) {
+function applyBoard(columns: ColumnType[], serverVersion: number) {
   baseline = columns;
+  version = serverVersion;
   useBoardStore.setState({ columns });
 }
 
@@ -70,29 +78,35 @@ export async function loadBoard(email: string): Promise<LoadOutcome> {
   if (loaded.kind === 'signed-out') return 'signed-out';
   if (loaded.kind === 'failed') return 'failed';
   if (loaded.kind === 'board') {
-    applyBoard(loaded.columns);
+    applyBoard(loaded.columns, loaded.version);
     return 'ready';
   }
 
   // The server has no board for this user yet. Take over the one this browser kept, once.
   const local = readLocalBoard(email);
   if (local === null) {
-    applyBoard(initialColumns);
+    applyBoard(initialColumns, 0);
     return 'ready';
   }
-  const uploaded = await saveBoard(local);
+  const uploaded = await saveBoard(local, 0);
   if (mine !== generation) return 'stale';
   if (uploaded.kind === 'signed-out') return 'signed-out';
   if (uploaded.kind === 'rejected') {
-    applyBoard(initialColumns);
+    applyBoard(initialColumns, 0);
+    return 'ready';
+  }
+  if (uploaded.kind === 'conflict') {
+    // Another tab created the board while this one was importing. Use theirs; do not overwrite it.
+    applyBoard(uploaded.columns ?? initialColumns, uploaded.version);
     return 'ready';
   }
   if (uploaded.kind === 'saved') {
-    applyBoard(local);
+    applyBoard(local, uploaded.version);
     return 'ready';
   }
   // The server failed: show the local board and leave it unsaved, so the normal retry sends it.
   baseline = initialColumns;
+  version = 0;
   useBoardStore.setState({ columns: local });
   return 'ready';
 }
@@ -108,18 +122,25 @@ function scheduleSave() {
 
 async function save(keepalive = false): Promise<void> {
   if (inFlight) await inFlight;
-  if (!isUnsaved()) return;
+  // Nothing to send, or the board was changed elsewhere and the user has not chosen yet.
+  if (!isUnsaved() || conflict !== null) return;
   const mine = generation;
   const columns = useBoardStore.getState().columns;
   setStatus('saving');
   inFlight = (async () => {
-    const result = await saveBoard(columns, { keepalive });
+    const result = await saveBoard(columns, version, { keepalive });
     if (mine !== generation) return;
     if (result.kind === 'saved') {
       baseline = columns;
+      version = result.version;
       retryCount = 0;
       // A change made while this was being sent has its own save waiting.
       if (!isUnsaved()) setStatus('saved');
+    } else if (result.kind === 'conflict') {
+      conflict = { columns: result.columns, version: result.version };
+      clearTimers();
+      retryCount = 0;
+      setStatus('conflict');
     } else if (result.kind === 'rejected') {
       setStatus('rejected');
     } else if (result.kind === 'signed-out') {
@@ -144,17 +165,40 @@ async function save(keepalive = false): Promise<void> {
 }
 
 const saveWhenHidden = () => {
-  if (document.visibilityState !== 'hidden' || !isUnsaved()) return;
+  if (!isUnsaved()) return;
   clearTimers();
   void save(true);
 };
 
+// A tab that comes back into view may be behind: another tab or device could have saved since. Fetch
+// the board and show it if it is newer, but only when this tab has nothing of its own that is unsaved
+// (a change waiting, being sent, failed, refused or in conflict). If the user changes something while
+// the answer is on its way, the answer is dropped: the change is theirs now, and a conflict, if there
+// is one, is found when it is saved. A failed fetch is ignored.
+async function refreshWhenVisible(): Promise<void> {
+  if (baseline === null || isUnsaved() || inFlight !== null || conflict !== null) return;
+  const mine = generation;
+  const before = useBoardStore.getState().columns;
+  const loaded = await getBoard();
+  if (mine !== generation || loaded.kind !== 'board') return;
+  if (useBoardStore.getState().columns !== before || isUnsaved() || inFlight !== null || conflict !== null) return;
+  if (loaded.version <= version) return;
+  applyBoard(loaded.columns, loaded.version);
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'hidden') saveWhenHidden();
+  else void refreshWhenVisible();
+}
+
 // What the browser's own "Leave site?" message is for: closing or reloading the tab while the board
-// has changes that could not be saved, or text typed in a New task field has not been added. While a change only waits or is being sent there is nothing
-// to warn about: saveWhenHidden sends it as the tab goes away.
+// has changes that could not be saved (the server fails, refuses the board, or it was changed
+// elsewhere), or text typed in a New task field has not been added. While a change only waits or is
+// being sent there is nothing to warn about: saveWhenHidden sends it as the tab goes away.
 function warnBeforeClosing(event: BeforeUnloadEvent) {
   const state = useBoardSaveState.getState().state;
-  if ((isUnsaved() && (state === 'failed' || state === 'rejected')) || hasDraftText()) {
+  const stuck = state === 'failed' || state === 'rejected' || state === 'conflict';
+  if ((isUnsaved() && stuck) || hasDraftText()) {
     event.preventDefault();
     event.returnValue = '';
   }
@@ -163,17 +207,17 @@ function warnBeforeClosing(event: BeforeUnloadEvent) {
 export function startSync() {
   stopListening();
   unsubscribe = useBoardStore.subscribe((state) => {
-    if (baseline !== null && state.columns !== baseline) scheduleSave();
+    if (baseline !== null && state.columns !== baseline && conflict === null) scheduleSave();
   });
-  document.addEventListener('visibilitychange', saveWhenHidden);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('beforeunload', warnBeforeClosing);
-  if (isUnsaved()) scheduleSave();
+  if (isUnsaved() && conflict === null) scheduleSave();
 }
 
 function stopListening() {
   unsubscribe?.();
   unsubscribe = null;
-  document.removeEventListener('visibilitychange', saveWhenHidden);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
   window.removeEventListener('beforeunload', warnBeforeClosing);
 }
 
@@ -189,6 +233,7 @@ export function hasUnsavedWork(): boolean {
 }
 
 const UNSAVED_REASON = 'Your latest changes could not be saved.';
+const CONFLICT_REASON = 'This board was changed somewhere else and your latest changes are not saved.';
 const DRAFT_REASON = 'You have text in a new task that has not been added.';
 
 // For leaving the board (a link, signing out). Tries to save what is waiting first. If it is saved
@@ -201,10 +246,28 @@ export async function confirmLeaveBoard(action: 'Leave' | 'Sign out'): Promise<b
   if (!hasUnsavedWork()) return true;
   if (isUnsaved()) await flushBoardSave();
   const reasons: string[] = [];
-  if (isUnsaved()) reasons.push(UNSAVED_REASON);
+  if (isUnsaved()) reasons.push(conflict !== null ? CONFLICT_REASON : UNSAVED_REASON);
   if (hasDraftText()) reasons.push(DRAFT_REASON);
   if (reasons.length === 0) return true;
   return window.confirm(`${reasons.join(' ')} ${action} anyway?`);
+}
+
+// The user's choice after a conflict (the board was changed in another tab or on another device).
+// "load" shows the server's board and drops this tab's unsaved changes. "keep" saves this tab's board
+// over the server's: it starts from the server's version, so it works unless the board changed yet
+// again, which is a new conflict. Does nothing when there is no conflict.
+export async function resolveConflict(choice: 'load' | 'keep'): Promise<void> {
+  const pending = conflict;
+  if (pending === null) return;
+  conflict = null;
+  if (choice === 'load') {
+    applyBoard(pending.columns ?? initialColumns, pending.version);
+    setStatus('idle');
+    return;
+  }
+  version = pending.version;
+  clearTimers();
+  await save();
 }
 
 // Saves a waiting change now and resolves when the server has answered. Called before signing out,
@@ -229,6 +292,8 @@ export function stopSync() {
   stopListening();
   clearTimers();
   baseline = null;
+  version = 0;
+  conflict = null;
   retryCount = 0;
   inFlight = null;
   setStatus('idle');

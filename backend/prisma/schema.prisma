@@ -24,6 +24,9 @@ model User {
 model Board {
   userId    String   @id
   columns   Json
+  // Raised by one on every save. A save says which version it started from, so a tab that has not
+  // seen another tab's change is refused instead of overwriting it.
+  version   Int      @default(1)
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeBoardApi } from "../test/fakeBoardApi";
 import { initialColumns, useBoardStore } from "../store/boardStore";
@@ -220,5 +220,95 @@ describe("BoardPage", () => {
 
     expect(localStorage.getItem(boardStorageKey(ann.email))).toBeNull();
     expect(localStorage.getItem("kanban-board")).toBeNull();
+  });
+  describe("when the board was changed in another tab or device", () => {
+    const theirs = [{ id: "x1", title: "Their column", tasks: [{ id: "xt1", title: "Their task" }] }];
+    const MESSAGE = "This board was changed in another tab or device. Your latest changes are not saved.";
+
+    // Another tab saved (the server's version went up), then this tab changes the board and tries to save.
+    async function makeConflict() {
+      const api = installFakeBoardApi(annsBoard);
+      await renderBoard(ann);
+      api.setBoard(theirs);
+      await addTask("Ann column", "My change");
+      await screen.findByRole("alert", {}, { timeout: 3000 });
+      return api;
+    }
+
+    it("shows the message with the two buttons, announced, and no Saving or Saved line", async () => {
+      await makeConflict();
+
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toContain(MESSAGE);
+      expect(within(alert).getByRole("button", { name: "Load the latest" })).not.toBeNull();
+      expect(within(alert).getByRole("button", { name: "Keep my version" })).not.toBeNull();
+      expect(screen.queryByText("Saved")).toBeNull();
+      expect(screen.queryByText("Saving…")).toBeNull();
+    });
+
+    it("keeps this tab's change on the screen and stops saving", async () => {
+      const api = await makeConflict();
+
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+
+      expect(screen.getByText("My change")).not.toBeNull();
+      expect(api.puts()).toHaveLength(1);
+    });
+
+    it("Load the latest shows the other tab's board, drops this tab's change and clears the message", async () => {
+      await makeConflict();
+
+      await userEvent.click(screen.getByRole("button", { name: "Load the latest" }));
+
+      expect(await screen.findByText("Their task")).not.toBeNull();
+      expect(screen.queryByText("My change")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("Keep my version saves this tab's board over the other one and shows Saved", async () => {
+      const api = await makeConflict();
+
+      await userEvent.click(screen.getByRole("button", { name: "Keep my version" }));
+
+      expect(await screen.findByText("Saved", {}, { timeout: 3000 })).not.toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText("My change")).not.toBeNull();
+      expect(JSON.stringify(api.getBoard())).toContain("My change");
+      expect(JSON.stringify(api.getBoard())).not.toContain("Their task");
+    });
+
+    it("shows the message again when the board changed once more before Keep my version", async () => {
+      const api = await makeConflict();
+      api.beforeNextPut(() => api.setBoard([{ id: "z1", title: "Newest", tasks: [] }]));
+
+      await userEvent.click(screen.getByRole("button", { name: "Keep my version" }));
+
+      expect((await screen.findByRole("alert", {}, { timeout: 3000 })).textContent).toContain(MESSAGE);
+      expect(screen.getByText("My change")).not.toBeNull();
+    });
+
+    it("has no message when nothing is wrong", async () => {
+      installFakeBoardApi(annsBoard);
+      await renderBoard(ann);
+      await addTask("Ann column", "Fine");
+      await screen.findByText("Saved", {}, { timeout: 3000 });
+
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
+
+  it("shows a newer board when the tab comes back into view and has nothing unsaved", async () => {
+    const api = installFakeBoardApi(annsBoard);
+    await renderBoard(ann);
+    api.setBoard(bobsBoard); // another tab saved a different board
+
+    await act(async () => {
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(await screen.findByText("Bob task")).not.toBeNull();
+    expect(screen.queryByText("Ann task")).toBeNull();
+    expect(api.puts()).toHaveLength(0);
   });
 });
