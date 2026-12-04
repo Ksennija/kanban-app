@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { APP_NAME } from "../../config";
 import { logoutUser, type CurrentUser } from "../../api/session";
-import { flushBoardSave } from "../../store/boardSync";
+import { confirmLeaveBoard, hasUnsavedChanges } from "../../store/boardSync";
 import styles from "./NavBar.module.scss";
 
 type NavBarProps = { user: CurrentUser | null; onLoggedOut?: () => void };
 
 const PRIVATE_LINKS = [{ to: "/board", label: "Board" }];
+
+const LEAVE_QUESTION = "Your latest changes could not be saved. Leave anyway?";
+const SIGN_OUT_QUESTION = "Your latest changes could not be saved. Sign out anyway?";
 
 function cx(...names: Array<string | false | undefined>) {
   return names.filter(Boolean).join(" ");
@@ -22,6 +25,7 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const navigate = useNavigate();
 
   // Mobile menu: close on Escape (focus returns to the button) and on a
   // click outside the header.
@@ -49,14 +53,25 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
     if ((event.target as HTMLElement).closest("a")) setOpen(false);
   }
 
+  // A link away from the page. When the board has changes that could not be saved the user is asked
+  // first (see confirmLeaveBoard); with nothing unsaved the link works as it always did. A click
+  // that opens another tab (Ctrl, Cmd, Shift, Alt or another button) leaves the board where it is.
+  async function guardLink(event: MouseEvent<HTMLAnchorElement>, to: string) {
+    const opensElsewhere =
+      event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (event.defaultPrevented || opensElsewhere || !hasUnsavedChanges()) return;
+    event.preventDefault();
+    if (await confirmLeaveBoard(LEAVE_QUESTION)) navigate(to);
+  }
+
   async function handleLogout() {
     if (pending) return;
     setPending(true);
     setError(null);
     try {
-      // Signing out ends the session that saving needs, so a change still waiting goes first. If
-      // that fails the user still signs out.
-      await flushBoardSave().catch(() => undefined);
+      // Signing out ends the session that saving needs, so a change still waiting is saved first. If
+      // that cannot be done the user is asked whether to sign out anyway.
+      if (!(await confirmLeaveBoard(SIGN_OUT_QUESTION))) return;
       if (await logoutUser()) {
         setOpen(false);
         onLoggedOut?.();
@@ -71,7 +86,7 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
   return (
     <header className={styles.wrap}>
       <div ref={barRef} className={cx(styles.top, open && styles.open)}>
-        <Link to="/" className={styles.brand}>
+        <Link to="/" className={styles.brand} onClick={(event) => guardLink(event, "/")}>
           <span className={styles.logo} aria-hidden="true">
             K
           </span>
@@ -104,6 +119,7 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
                     className={({ isActive }) =>
                       cx(styles.link, isActive && styles.active)
                     }
+                    onClick={(event) => guardLink(event, to)}
                   >
                     {label}
                   </NavLink>

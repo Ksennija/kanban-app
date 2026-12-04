@@ -148,12 +148,24 @@ const saveWhenHidden = () => {
   void save(true);
 };
 
+// What the browser's own "Leave site?" message is for: closing or reloading the tab while the board
+// has changes that could not be saved. While a change only waits or is being sent there is nothing
+// to warn about: saveWhenHidden sends it as the tab goes away.
+function warnBeforeClosing(event: BeforeUnloadEvent) {
+  const state = useBoardSaveState.getState().state;
+  if (isUnsaved() && (state === 'failed' || state === 'rejected')) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
+
 export function startSync() {
   stopListening();
   unsubscribe = useBoardStore.subscribe((state) => {
     if (baseline !== null && state.columns !== baseline) scheduleSave();
   });
   document.addEventListener('visibilitychange', saveWhenHidden);
+  window.addEventListener('beforeunload', warnBeforeClosing);
   if (isUnsaved()) scheduleSave();
 }
 
@@ -161,6 +173,23 @@ function stopListening() {
   unsubscribe?.();
   unsubscribe = null;
   document.removeEventListener('visibilitychange', saveWhenHidden);
+  window.removeEventListener('beforeunload', warnBeforeClosing);
+}
+
+// True while a change waits to be sent, is being sent, or could not be saved.
+export function hasUnsavedChanges(): boolean {
+  return isUnsaved();
+}
+
+// For leaving the board (a link, signing out). Tries to save what is waiting first. If it is saved
+// there is nothing to ask, so the user is not bothered in the normal case. If it still cannot be
+// saved (the server fails, refuses the board, or the session ended) the user is asked, and the
+// answer says whether to leave. A browser that blocks the question answers "stay".
+export async function confirmLeaveBoard(question: string): Promise<boolean> {
+  if (!isUnsaved()) return true;
+  await flushBoardSave();
+  if (!isUnsaved()) return true;
+  return window.confirm(question);
 }
 
 // Saves a waiting change now and resolves when the server has answered. Called before signing out,

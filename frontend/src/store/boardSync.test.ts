@@ -2,8 +2,10 @@ import { jest } from "@jest/globals";
 import { installFakeBoardApi } from "../test/fakeBoardApi";
 import { boardStorageKey } from "../utils/boardStorage";
 import {
+  confirmLeaveBoard,
   endSync,
   flushBoardSave,
+  hasUnsavedChanges,
   loadBoard,
   startSync,
   stopSync,
@@ -443,6 +445,188 @@ describe("boardSync", () => {
 
       expect(api.puts().length).toBeGreaterThanOrEqual(2); // the new sync still saves
       expect(JSON.stringify(api.getBoard())).toContain("two");
+    });
+  });
+
+  describe("hasUnsavedChanges", () => {
+    it("is false after a load, true after a change, and false once it is saved", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      expect(hasUnsavedChanges()).toBe(false);
+
+      add("one");
+      expect(hasUnsavedChanges()).toBe(true);
+      await later(800);
+
+      expect(hasUnsavedChanges()).toBe(false);
+    });
+
+    it("is false when no board has been loaded", () => {
+      expect(hasUnsavedChanges()).toBe(false);
+    });
+  });
+
+  describe("confirmLeaveBoard", () => {
+    const QUESTION = "Your latest changes could not be saved. Leave anyway?";
+    let confirmSpy: ReturnType<typeof jest.spyOn>;
+    beforeEach(() => {
+      confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(true);
+    });
+
+    it("says yes without asking when nothing is unsaved", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+
+      expect(await confirmLeaveBoard(QUESTION)).toBe(true);
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    it("saves a waiting change first and does not ask when that works", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+
+      expect(await confirmLeaveBoard(QUESTION)).toBe(true);
+
+      expect(api.puts()).toHaveLength(1);
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the server fails", 500],
+      ["the server refuses the board", 400],
+      ["the session has ended", 401],
+    ])("asks when the change still cannot be saved because %s", async (_why, status) => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+      api.answerNext(status);
+
+      await confirmLeaveBoard(QUESTION);
+
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(confirmSpy).toHaveBeenCalledWith(QUESTION);
+    });
+
+    it("returns the answer: leave, or stay", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+      api.answerNext(500);
+      confirmSpy.mockReturnValue(false);
+      expect(await confirmLeaveBoard(QUESTION)).toBe(false);
+
+      api.answerNext(500);
+      confirmSpy.mockReturnValue(true);
+      expect(await confirmLeaveBoard(QUESTION)).toBe(true);
+    });
+
+    it("leaves the board and the retry as they were when the user stays", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+      api.answerNext(500);
+      confirmSpy.mockReturnValue(false);
+      await confirmLeaveBoard(QUESTION);
+
+      await later(2000);
+
+      // Staying leaves the retry running, and it saves the change.
+      expect(api.getBoard()).toEqual(useBoardStore.getState().columns);
+      expect(hasUnsavedChanges()).toBe(false);
+    });
+  });
+
+  describe("closing the tab (beforeunload)", () => {
+    const closeTab = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it("does not ask when nothing is unsaved", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+
+      expect(closeTab()).toBe(false);
+    });
+
+    it("does not ask while a change only waits to be sent", async () => {
+      installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+
+      expect(closeTab()).toBe(false);
+    });
+
+    it("does not ask while a change is being sent", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      api.hold();
+      add("one");
+      await later(800);
+
+      expect(closeTab()).toBe(false);
+      api.release();
+    });
+
+    it("asks when saving has failed", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      api.answerNext(500);
+      add("one");
+      await later(800);
+      expect(status()).toBe("failed");
+
+      expect(closeTab()).toBe(true);
+    });
+
+    it("asks when the server refused the board", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      api.answerNext(400);
+      add("one");
+      await later(800);
+      expect(status()).toBe("rejected");
+
+      expect(closeTab()).toBe(true);
+    });
+
+    it("stops asking once the failed change has been saved", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      api.answerNext(500);
+      add("one");
+      await later(800);
+      await later(2000); // the retry works
+
+      expect(status()).toBe("saved");
+      expect(closeTab()).toBe(false);
+    });
+
+    it("does not ask after the sync has stopped", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      api.answerNext(500);
+      add("one");
+      await later(800);
+
+      stopSync();
+
+      expect(closeTab()).toBe(false);
     });
   });
 

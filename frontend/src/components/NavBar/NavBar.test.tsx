@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import NavBar from "./NavBar";
 import { installFakeBoardApi } from "../../test/fakeBoardApi";
 import { initialColumns, useBoardStore } from "../../store/boardStore";
@@ -143,11 +143,142 @@ describe("NavBar when signed in", () => {
       expect(onLoggedOut).toHaveBeenCalledTimes(1);
     });
 
-    it("still signs out when saving it fails", async () => {
-      const { onLoggedOut } = await withUnsavedChange(200, 500);
+  });
+
+  describe("when a change cannot be saved", () => {
+    const LEAVE = "Your latest changes could not be saved. Leave anyway?";
+    const SIGN_OUT = "Your latest changes could not be saved. Sign out anyway?";
+    let confirmSpy: ReturnType<typeof jest.spyOn>;
+
+    function Where() {
+      return <p data-testid="where">{useLocation().pathname}</p>;
+    }
+
+    afterEach(() => {
+      stopSync();
+      useBoardStore.setState({ columns: initialColumns });
+    });
+
+    // A board with one change that cannot be saved (the next save is answered with `status`), or
+    // that can (no status). The page is /board unless told otherwise.
+    async function setUp(options: { failWith?: number; path?: string; change?: boolean } = {}) {
+      const { failWith, path = "/board", change = true } = options;
+      confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
+      const api = installFakeBoardApi([{ id: "c1", title: "Todo", tasks: [] }], async (url) => {
+        if (url === "/api/logout") return { ok: true, status: 200, json: async () => ({}) };
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      await loadBoard("user@example.com");
+      startSync();
+      if (change) useBoardStore.getState().addTask("c1", "Last minute");
+      if (failWith !== undefined) api.answerNext(failWith);
+      const onLoggedOut = jest.fn();
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <NavBar user={user} onLoggedOut={onLoggedOut} />
+          <Where />
+        </MemoryRouter>,
+      );
+      return { api, onLoggedOut };
+    }
+    const where = () => screen.getByTestId("where").textContent;
+
+    it("lets the logo through without a question when nothing is unsaved", async () => {
+      const { api } = await setUp({ change: false });
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(where()).toBe("/");
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(api.puts()).toHaveLength(0);
+    });
+
+    it("lets the Board link through without a question when nothing is unsaved", async () => {
+      await setUp({ change: false, path: "/" });
+
+      await userEvent.click(screen.getByRole("link", { name: "Board" }));
+
+      expect(where()).toBe("/board");
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    it("saves a waiting change and leaves by the logo without a question when that works", async () => {
+      const { api } = await setUp();
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(where()).toBe("/");
+      expect(api.puts()).toHaveLength(1);
+      expect(JSON.stringify(api.getBoard())).toContain("Last minute");
+      expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
+    it("asks before leaving by the logo, and stays on the page when the user says no", async () => {
+      await setUp({ failWith: 500 });
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(confirmSpy).toHaveBeenCalledWith(LEAVE);
+      expect(where()).toBe("/board");
+    });
+
+    it("leaves by the logo when the user says yes", async () => {
+      await setUp({ failWith: 500 });
+      confirmSpy.mockReturnValue(true);
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(where()).toBe("/");
+    });
+
+    it("asks the same before the Board link, from another page", async () => {
+      await setUp({ failWith: 500, path: "/" });
+
+      await userEvent.click(screen.getByRole("link", { name: "Board" }));
+
+      expect(confirmSpy).toHaveBeenCalledWith(LEAVE);
+      expect(where()).toBe("/");
+    });
+
+    it("does not intercept a Ctrl-click, which opens another tab and leaves the board where it is", async () => {
+      const { api } = await setUp({ failWith: 500 });
+
+      fireEvent.click(screen.getByRole("link", { name: "Kanban" }), { ctrlKey: true });
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(api.puts()).toHaveLength(0);
+    });
+
+    it("asks before signing out, and neither signs out nor sends a logout when the user says no", async () => {
+      const { api, onLoggedOut } = await setUp({ failWith: 500 });
 
       await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
+      expect(confirmSpy).toHaveBeenCalledWith(SIGN_OUT);
+      expect(api.order).not.toContain("POST /api/logout");
+      expect(onLoggedOut).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByRole("button", { name: "Sign out" }).hasAttribute("disabled")).toBe(false);
+    });
+
+    it("signs out when the user says yes", async () => {
+      const { api, onLoggedOut } = await setUp({ failWith: 500 });
+      confirmSpy.mockReturnValue(true);
+
+      await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+      expect(api.order).toContain("POST /api/logout");
+      expect(onLoggedOut).toHaveBeenCalledTimes(1);
+    });
+
+    it("signs out without a question when the change can be saved", async () => {
+      const { api, onLoggedOut } = await setUp();
+
+      await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(api.puts()).toHaveLength(1);
       expect(onLoggedOut).toHaveBeenCalledTimes(1);
     });
   });
