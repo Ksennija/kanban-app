@@ -9,6 +9,7 @@ import {
 import Loading from "./components/Loading/Loading";
 import NavBar from "./components/NavBar/NavBar";
 import ErrorPage from "./pages/ErrorPage";
+import LandingPage from "./pages/LandingPage";
 import BoardPage from "./pages/BoardPage";
 import { onSessionEnded } from "./api/http";
 import { getCurrentUser, type CurrentUser } from "./api/session";
@@ -100,7 +101,7 @@ function App() {
     <>
       {!isAuthPage && <NavBar user={null} />}
       <Routes>
-        <Route path="/" element={<Navigate to="/signin" replace />} />
+        <Route path="/" element={<LandingPage />} />
         <Route
           path="/signin"
           element={<LoginPage onLoggedIn={loadSession} notice={notice} />}

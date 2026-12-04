@@ -57,7 +57,7 @@ Sizes for the board: `--tap-target` (44px, the smallest button or input on a tou
 The landing page tokens (`--brand-mid`, `--brand-light`, `--brand-border`, `--brand-border-strong`, `--on-brand`, `--track`, `--hero-start`, `--hero-end`, `--gradient-brand`, the glass surfaces and `--backdrop`) follow the same indigo concept and are defined in `_tokens.scss`.
 
 - **Font:** `--font-sans` is `"Inter", system-ui, -apple-system, "Segoe UI", sans-serif`. Base size 15px, line-height 1.5. Weights 400, 600, 700 and 800 are imported from `@fontsource/inter` in `main.scss`, so the font comes from the bundle and not from the user's machine
-- **Type scale:** `--text-xs` to `--text-3xl` for 13, 14, 15, 16, 18, 20, 24 and 30px
+- **Type scale:** `--text-xs` to `--text-3xl` for 13, 14, 15, 16, 18, 20, 24 and 30px, and `--text-4xl` (44px) for the landing page headline
 - **Radii:** `--radius-sm` 9px (inputs, buttons), `--radius-md` 12px, `--radius-lg` 16px (cards), `--radius-pill` 99px
 - **Shadows:** `--shadow-card` `0 12px 32px #1a18381f`, `--shadow-task` `0 1px 2px #1a18381a, 0 2px 6px #1a183814` (a task card on the board: small, because a column's task list scrolls and clips what is outside it), `--shadow-popover` `0 25px 65px #1a183822`, `--shadow-button` `0 7px 16px #5a45b52b`
 - **Spacing:** a 4px-based scale, `--space-1` (4px) to `--space-8` (32px)
