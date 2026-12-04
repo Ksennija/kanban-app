@@ -4,16 +4,16 @@ A Trello-like kanban board with sign up and sign in.
 
 - Add, edit and delete tasks; drag a task within or between columns; drag a column. Works on a phone (swipe between columns) and on a desktop.
 - A user signs up and signs in, then opens the board at `/board`. A signed-out visitor is sent to sign in.
-- Each user's board is stored in the database, so it follows them to another browser or device, and only they can read or change it. Changes are saved a moment after the last one (the line above the board says Saving…, Saved, or that saving is being retried).
+- Each user's board is stored in the database, so it follows them to another browser or device, and only they can read or change it. Changes are saved a moment after the last one (the line above the board says Saving…, Saved, or that saving is being retried). With the same board open in two tabs or on two devices, a tab that comes back into view shows the latest board, and a save from an out-of-date tab is not allowed to overwrite the other change: the tab asks whether to load the latest or keep its own version.
 - A board kept in this browser by an earlier version (in localStorage) is uploaded once, the first time its user opens the board after the server has none. It is never deleted.
 
 ## What is in it
 
 - **Backend** (`backend/`): Node.js, Express, TypeScript, Prisma on PostgreSQL.
   - `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`
-  - `GET /api/board` and `PUT /api/board`: the signed-in user's board (columns with tasks), checked by `domain/board/validateBoard` before it is saved. The user always comes from the session.
+  - `GET /api/board` and `PUT /api/board`: the signed-in user's board (columns with tasks) and its version, checked by `domain/board/validateBoard` before it is saved. The user always comes from the session. A save says which version it started from; if the board has changed since (another tab or device) the server answers 409 with the current board instead of overwriting it.
   - Passwords hashed with bcrypt, sessions stored in the database, a rate limit on login and register, `requireAuth` middleware for protected routes, `helmet`, graceful shutdown and startup warnings
-  - Tables: `User`, `session` and `Board` (one JSON board per user, deleted with the user)
+  - Tables: `User`, `session` and `Board` (one JSON board per user with a version number, deleted with the user)
 - **Frontend** (`frontend/`): React, TypeScript, Vite, SCSS modules with design tokens, Zustand, dnd-kit, Jest and Testing Library.
   - Sign in and sign up pages, a not-found page, a navigation bar, a signed-in layout and the board page at `/board`
 - **Specs** (`spec/`): feature specs, the design token spec and the test cases.
