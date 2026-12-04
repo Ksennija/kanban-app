@@ -1,5 +1,5 @@
 import { jest } from "@jest/globals";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import NavBar from "./NavBar";
@@ -209,7 +209,7 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-      expect(where()).toBe("/");
+      await waitFor(() => expect(where()).toBe("/"));
       expect(api.puts()).toHaveLength(1);
       expect(JSON.stringify(api.getBoard())).toContain("Last minute");
       expect(confirmSpy).not.toHaveBeenCalled();
@@ -220,7 +220,7 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1));
       expect(confirmSpy).toHaveBeenCalledWith(LEAVE);
       expect(where()).toBe("/board");
     });
@@ -231,7 +231,7 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-      expect(where()).toBe("/");
+      await waitFor(() => expect(where()).toBe("/"));
     });
 
     it("asks the same before the Board link, from another page", async () => {
@@ -239,7 +239,7 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Board" }));
 
-      expect(confirmSpy).toHaveBeenCalledWith(LEAVE);
+      await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith(LEAVE));
       expect(where()).toBe("/");
     });
 
@@ -257,11 +257,13 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-      expect(confirmSpy).toHaveBeenCalledWith(SIGN_OUT);
+      await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith(SIGN_OUT));
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Sign out" }).hasAttribute("disabled")).toBe(false),
+      );
       expect(api.order).not.toContain("POST /api/logout");
       expect(onLoggedOut).not.toHaveBeenCalled();
       expect(screen.queryByRole("alert")).toBeNull();
-      expect(screen.getByRole("button", { name: "Sign out" }).hasAttribute("disabled")).toBe(false);
     });
 
     it("signs out when the user says yes", async () => {
@@ -270,8 +272,8 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
+      await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1));
       expect(api.order).toContain("POST /api/logout");
-      expect(onLoggedOut).toHaveBeenCalledTimes(1);
     });
 
     describe("text typed in a New task field and not added", () => {
@@ -283,7 +285,7 @@ describe("NavBar when signed in", () => {
 
         await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-        expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`);
+        await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`));
         expect(where()).toBe("/board");
         expect(api.puts()).toHaveLength(0);
       });
@@ -295,7 +297,7 @@ describe("NavBar when signed in", () => {
 
         await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
 
-        expect(where()).toBe("/");
+        await waitFor(() => expect(where()).toBe("/"));
       });
 
       it("makes the Board link ask", async () => {
@@ -304,7 +306,7 @@ describe("NavBar when signed in", () => {
 
         await userEvent.click(screen.getByRole("link", { name: "Board" }));
 
-        expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`);
+        await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Leave anyway?`));
         expect(where()).toBe("/");
       });
 
@@ -314,7 +316,7 @@ describe("NavBar when signed in", () => {
 
         await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-        expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Sign out anyway?`);
+        await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith(`${DRAFT} Sign out anyway?`));
         expect(api.order).not.toContain("POST /api/logout");
         expect(onLoggedOut).not.toHaveBeenCalled();
       });
@@ -336,9 +338,9 @@ describe("NavBar when signed in", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
+      await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1));
       expect(confirmSpy).not.toHaveBeenCalled();
       expect(api.puts()).toHaveLength(1);
-      expect(onLoggedOut).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -348,8 +350,8 @@ describe("NavBar when signed in", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
+    await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1));
     expect(api.puts()).toHaveLength(0);
-    expect(onLoggedOut).toHaveBeenCalledTimes(1);
   });
 
   it("shows an error and stays signed in when logout fails", async () => {
