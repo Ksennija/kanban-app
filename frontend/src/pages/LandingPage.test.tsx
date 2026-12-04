@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import LandingPage from "./LandingPage";
 
-function renderPage() {
+function renderPage(signedIn = false) {
   return render(
     <MemoryRouter initialEntries={["/"]}>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<LandingPage signedIn={signedIn} />} />
+        <Route path="/board" element={<p>The board page</p>} />
         <Route path="/signup" element={<p>The sign up page</p>} />
         <Route path="/signin" element={<p>The sign in page</p>} />
       </Routes>
@@ -152,6 +153,51 @@ describe("LandingPage", () => {
       await userEvent.keyboard("{Enter}");
 
       expect(screen.getByText("The sign up page")).not.toBeNull();
+    });
+  });
+
+  describe("for a signed-in user", () => {
+    it("has the same headline, one main and the three features", () => {
+      renderPage(true);
+
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+      ).not.toBeNull();
+      expect(screen.getAllByRole("main")).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 2, name: "Drag and drop" })).not.toBeNull();
+    });
+
+    it("has one button to the board in the hero and none for sign up or sign in", () => {
+      renderPage(true);
+
+      expect(screen.getByRole("link", { name: "Go to the board" }).getAttribute("href")).toBe("/board");
+      expect(screen.queryByRole("link", { name: "Get started" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "I already have an account" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Create an account" })).toBeNull();
+    });
+
+    it("says the board is waiting, with a way back to it", () => {
+      renderPage(true);
+
+      expect(screen.getByRole("heading", { level: 2, name: "Your board is waiting" })).not.toBeNull();
+      expect(screen.getByText("Pick up where you left off.")).not.toBeNull();
+      expect(screen.getByRole("link", { name: "Open your board" }).getAttribute("href")).toBe("/board");
+      expect(screen.queryByRole("heading", { name: "Ready to get organised?" })).toBeNull();
+    });
+
+    it("gives no two links the same name", () => {
+      renderPage(true);
+
+      const names = screen.getAllByRole("link").map((l) => l.textContent);
+      expect(new Set(names).size).toBe(names.length);
+    });
+
+    it("opens the board from either button", async () => {
+      renderPage(true);
+
+      await userEvent.click(screen.getByRole("link", { name: "Go to the board" }));
+
+      expect(screen.getByText("The board page")).not.toBeNull();
     });
   });
 

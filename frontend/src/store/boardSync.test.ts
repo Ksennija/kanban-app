@@ -2,6 +2,7 @@ import { jest } from "@jest/globals";
 import { installFakeBoardApi } from "../test/fakeBoardApi";
 import { boardStorageKey } from "../utils/boardStorage";
 import {
+  endSync,
   flushBoardSave,
   loadBoard,
   startSync,
@@ -393,6 +394,55 @@ describe("boardSync", () => {
 
       expect(api.puts()).toHaveLength(0);
       expect(api.getBoard()).toEqual([{ id: "b1", title: "Bob", tasks: [] }]);
+    });
+  });
+
+  describe("endSync", () => {
+    it("saves a waiting change, then stops", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+
+      await endSync();
+
+      expect(api.puts()).toHaveLength(1);
+      expect(api.getBoard()).toEqual(useBoardStore.getState().columns);
+      add("after");
+      await later(60_000);
+      expect(api.puts()).toHaveLength(1);
+      expect(status()).toBe("idle");
+    });
+
+    it("does nothing when nothing is waiting", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+
+      await endSync();
+
+      expect(api.puts()).toHaveLength(0);
+    });
+
+    it("leaves a newer sync alone when one started while it was saving", async () => {
+      const api = installFakeBoardApi(saved);
+      await loadBoard(EMAIL);
+      startSync();
+      add("one");
+      api.hold();
+      const ending = endSync();
+
+      // The page was opened again before the save was answered.
+      stopSync();
+      api.release();
+      await loadBoard(EMAIL);
+      startSync();
+      await ending;
+      add("two");
+      await later(800);
+
+      expect(api.puts().length).toBeGreaterThanOrEqual(2); // the new sync still saves
+      expect(JSON.stringify(api.getBoard())).toContain("two");
     });
   });
 

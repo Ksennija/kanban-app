@@ -84,7 +84,7 @@ function App() {
           onLoggedOut={() => setSession({ status: "logged-out" })}
         />
         <Routes>
-          <Route path="/" element={<Navigate to="/board" replace />} />
+          <Route path="/" element={<LandingPage signedIn />} />
           <Route path="/signin" element={<Navigate to="/board" replace />} />
           <Route path="/signup" element={<Navigate to="/board" replace />} />
           <Route path="/board" element={signedIn(<BoardPage user={user} />)} />

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CurrentUser } from "../api/session";
 import { Board } from "../components/Board/Board";
 import Loading from "../components/Loading/Loading";
 import Message from "../components/Message/Message";
 import PageHeader from "../components/PageHeader/PageHeader";
 import {
+  endSync,
   loadBoard,
   startSync,
   stopSync,
@@ -49,6 +50,16 @@ export default function BoardPage({ user }: BoardPageProps) {
   const [loaded, setLoaded] = useState<{ email: string; failed: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  // True once the page is being taken off the screen, as opposed to being given another user or
+  // trying again. Declared before the effect below, so on removal it is set first.
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = false;
+    return () => {
+      leaving.current = true;
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     stopSync();
@@ -64,7 +75,10 @@ export default function BoardPage({ user }: BoardPageProps) {
     });
     return () => {
       cancelled = true;
-      stopSync();
+      // Leaving the page (the logo leads to the landing page) keeps a change that is still waiting.
+      // A different user or a new attempt only stops, so one user's change is never sent as another's.
+      if (leaving.current) void endSync();
+      else stopSync();
     };
   }, [user.email, attempt]);
 
