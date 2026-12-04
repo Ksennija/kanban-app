@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanban — Organise your work</title>
+<style>
+/* Same values as frontend/src/styles/_tokens.scss. */
+:root{
+  --ink:#222036;--muted-strong:#5d5b78;--line:#e4e3f1;--bg:#f5f5fc;--surface:#fff;
+  --brand:#5a45b5;--brand-hover:#483699;--brand-mid:#7762cf;--soft:#e9e8f9;--on-brand:#e3e0f7;
+  --brand-border:#d9d6f2;--column-bg:#eeedf8;--surface-glass:#ffffffb8;--focus-ring:#5a45b555;
+  --hero-start:#f3f2fc;--hero-end:#f8f8fd;
+  --gradient-hero:linear-gradient(130deg,var(--hero-start),var(--soft) 60%,var(--hero-end));
+  --gradient-brand:linear-gradient(120deg,var(--brand),var(--brand-mid));
+  --shadow-card:0 12px 32px #1a18381f;--shadow-task:0 1px 2px #1a18381a,0 2px 6px #1a183814;--shadow-button:0 7px 16px #5a45b52b;
+  --radius-sm:9px;--radius-md:12px;--radius-lg:16px;--radius-xl:21px;--radius-pill:99px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--brand)}
+a:focus-visible,.btn:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+/* Header */
+.top{display:flex;justify-content:space-between;align-items:center;margin-top:32px;padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg)}
+.brand{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:18px;font-weight:800;text-decoration:none}
+.logo{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--brand);color:#fff;border-radius:var(--radius-sm)}
+.nav{display:flex;align-items:center;gap:20px}
+.nav a{font-weight:700;text-decoration:none}
+.nav .plain{color:var(--ink)}
+.nav .plain:hover{color:var(--brand)}
+
+/* Buttons */
+.btn{display:inline-block;padding:12px 20px;background:var(--brand);border-radius:var(--radius-sm);color:#fff;font-weight:700;text-decoration:none}
+.btn:hover{background:var(--brand-hover)}
+.btn.small{padding:9px 16px}
+.btn.ghost{background:var(--surface);border:1px solid var(--brand-border);color:var(--brand)}
+.btn.ghost:hover{background:var(--soft)}
+.btn.light{background:#fff;color:var(--brand)}
+.btn.light:hover{background:var(--soft)}
+
+/* Hero */
+.hero{margin-top:24px;padding:64px 40px;background:var(--gradient-hero);border:1px solid var(--brand-border);border-radius:var(--radius-xl);display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.label{display:inline-block;padding:5px 12px;background:var(--surface);border-radius:var(--radius-pill);color:var(--brand);font-size:12px;font-weight:700}
+h1{margin:16px 0 12px;font-size:44px;line-height:1.1;letter-spacing:-1.2px}
+.lead{margin:0 0 28px;max-width:46ch;color:var(--muted-strong);font-size:17px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+
+/* A small picture of the board */
+.preview{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;background:var(--surface-glass);border:1px solid var(--brand-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
+.col{padding:10px;background:var(--column-bg);border-radius:var(--radius-md)}
+.col h2{margin:0 0 8px;font-size:12px;letter-spacing:.2px}
+.card{margin-bottom:6px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:var(--shadow-task);font-size:12px}
+.card:last-child{margin-bottom:0}
+
+/* Features */
+.features{margin:64px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feature{padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg)}
+.icon{display:inline-grid;place-items:center;width:40px;height:40px;margin-bottom:14px;background:var(--soft);border-radius:var(--radius-md);color:var(--brand);font-size:20px}
+.feature h2{margin:0 0 6px;font-size:18px}
+.feature p{margin:0;color:var(--muted-strong)}
+
+/* Call to action */
+.cta{margin-bottom:64px;padding:48px 24px;background:var(--gradient-brand);border-radius:var(--radius-xl);color:#fff;text-align:center;box-shadow:var(--shadow-button)}
+.cta h2{margin:0 0 8px;font-size:28px;letter-spacing:-.6px}
+.cta p{margin:0 0 24px;color:var(--on-brand)}
+
+/* Footer */
+.foot{padding:0 0 40px;color:var(--muted-strong);font-size:13px;text-align:center}
+
+@media(max-width:700px){
+  .top{margin-top:12px;padding:12px}
+  .nav{gap:12px}
+  .nav .plain{display:none}
+  .hero{grid-template-columns:1fr;padding:36px 20px;gap:28px}
+  h1{font-size:32px}
+  .lead{font-size:16px}
+  .features{grid-template-columns:1fr;margin:40px 0}
+  .cta{margin-bottom:40px;padding:36px 20px}
+}
+@media(max-width:430px){.wrap{padding:0 12px}.preview{grid-template-columns:repeat(2,1fr)}.col:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <a class="brand" href="landing.html"><span class="logo">K</span>Kanban</a>
+    <nav class="nav" aria-label="Main">
+      <a class="plain" href="signin.html">Sign in</a>
+      <a class="btn small" href="signup.html">Sign up</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="label">A board for your tasks</span>
+      <h1>Organise your work, one card at a time.</h1>
+      <p class="lead">Plan your tasks in columns, drag them from one step to the next and always see where things stand. Your board is saved to your account, so it is there on every device.</p>
+      <div class="actions">
+        <a class="btn" href="signup.html">Get started</a>
+        <a class="btn ghost" href="signin.html">Sign in</a>
+      </div>
+    </div>
+    <div class="preview" role="img" aria-label="A board with three columns: Todo, In Progress and Done, each with task cards">
+      <div class="col"><h2>Todo</h2><div class="card">Plan the week</div><div class="card">Write the brief</div></div>
+      <div class="col"><h2>In Progress</h2><div class="card">Build the board</div></div>
+      <div class="col"><h2>Done</h2><div class="card">Create the account</div></div>
+    </div>
+  </section>
+
+  <section class="features" aria-label="What you can do">
+    <article class="feature"><span class="icon" aria-hidden="true">↕</span><h2>Drag and drop</h2><p>Move a card within a column or to another one, and reorder the columns themselves.</p></article>
+    <article class="feature"><span class="icon" aria-hidden="true">☁</span><h2>Saved to your account</h2><p>Every change is saved a moment later. Sign in on another device and your board is there.</p></article>
+    <article class="feature"><span class="icon" aria-hidden="true">▢</span><h2>Works on your phone</h2><p>On a small screen the columns sit side by side and you swipe between them.</p></article>
+  </section>
+
+  <section class="cta">
+    <h2>Ready to get organised?</h2>
+    <p>Create an account and start your first board.</p>
+    <a class="btn light" href="signup.html">Sign up</a>
+  </section>
+</main>
+
+<footer class="wrap foot">Kanban</footer>
+</body>
+</html>
