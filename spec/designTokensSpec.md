@@ -72,7 +72,7 @@ The app was green (the skeleton's palette). It is now **indigo**, chosen with th
 - Brand `#5a45b5`, hover `#483699`, soft background `#e9e8f9`, page `#f5f5fc`, text `#222036`
 - Brand tokens are named `--brand*`, not `--green*`, so a later palette change touches values only
 - Error red and success green are semantic and stay as they were. A red or green-looking brand was ruled out because it would blur with those states
-- Contrast (WCAG): white on `--brand` 7.1:1, `--brand` as link text 7.1:1 on white and 6.6:1 on `--bg`, `--muted-strong` 6.5:1 on white and 5.4:1 on `--soft`, `--on-brand` on `--brand` 5.5:1. Everything used as text is at least 4.5:1
+- Contrast (WCAG): white on `--brand` 7.1:1, `--brand` as link text 7.1:1 on white and 6.6:1 on `--bg`, `--muted-strong` 6.5:1 on white and 5.4:1 on `--soft`, `--on-brand` on `--brand` 6.1:1 and on `--brand-mid` 5.0:1. Everything used as text is at least 4.5:1
 - The sign in, sign up and error templates in `frontend/design/` carry the same palette
 
 ## Frontend changes
@@ -161,9 +161,9 @@ The same tokens with other values, set on `:root[data-theme="dark"]` in `_tokens
 | `--muted` | `#7b7996` | `#9d99bd` | placeholders |
 | `--brand` | `#5a45b5` | `#a093f4` | accent: buttons, links |
 | `--brand-hover` | `#483699` | `#bbb1f8` | accent on hover (lighter in dark) |
-| `--brand-mid` | `#7762cf` | `#b7acf8` | end of `--gradient-brand` |
+| `--brand-mid` | `#6a53c0` | `#b7acf8` | end of `--gradient-brand` |
 | `--on-accent` (new) | `#ffffff` | `#14112b` | text and icons on `--brand` and `--gradient-brand` |
-| `--on-brand` | `#e3e0f7` | `#2b2557` | secondary text on the banner |
+| `--on-brand` | `#eeecfb` | `#2b2557` | secondary text on the banner |
 | `--positive` | `#27845b` | `#4fcf97` | the save tick |
 | `--red-text` / `--red-soft` | `#8f3a33` / `#fbeeec` | `#f0a8a1` / `#3a1d2a` | error text on its box |
 
@@ -171,8 +171,8 @@ The other colour tokens (`--red`, `--red-border`, `--focus-ring`, `--backdrop`, 
 
 **Why `--on-accent`:** text on a brand-coloured background used `--surface`, which is white in the light theme and dark in the dark one. `--on-accent` is white in light and a dark indigo in dark, so the label on the lighter dark accent stays readable. No style may use `color: var(--surface)` any more (a test checks it).
 
-**Rules the pairs meet (at least 4.5:1, in both themes):** `--ink` and `--muted-strong` on `--bg`, `--surface`, `--column-bg` and `--soft`; `--brand` on `--bg`, `--surface` and `--soft`; `--on-accent` on `--brand`, `--brand-hover` and `--brand-mid`; `--red-text` on `--red-soft` and `--surface`; `--positive` on `--surface`. A card is lighter than its column by at least 1.08:1, and in the dark theme the page, the column and the card get lighter in that order.
+**Rules the pairs meet (at least 4.5:1, in both themes):** `--ink` and `--muted-strong` on `--bg`, `--surface`, `--column-bg` and `--soft`; `--brand` on `--bg`, `--surface` and `--soft`; `--on-accent` on `--brand`, `--brand-hover` and `--brand-mid`; `--on-brand` on `--brand` and `--brand-mid` (the banner's second line over both ends of its gradient); `--red-text` on `--red-soft` and `--surface`; `--positive` on `--surface`. A card is lighter than its column by at least 1.08:1, and in the dark theme the page, the column and the card get lighter in that order.
 
-**Known, not changed here:** in the light theme `--on-brand` (the banner's second line) on the right end of the banner gradient is about 3.7:1; the dark theme does not have this problem.
+**Light banner:** the banner's second line used to be 3.7:1 over the right end of the gradient. `--brand-mid` is now a little deeper and `--on-brand` a little lighter, so it is 5.0:1 there and 6.1:1 on the left end; only the banner uses these two tokens.
 
 **The button** is a square moon or sun in the navigation bar; in the phone menu it is a full-width button with the words "Dark mode".

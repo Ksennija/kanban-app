@@ -23,11 +23,11 @@
 
   // Landing page colors
   --muted-strong: #5d5b78; // secondary text, AA on white, --bg and --soft
-  --brand-mid: #7762cf;
+  --brand-mid: #6a53c0; // end of --gradient-brand, deep enough for --on-brand text over it
   --brand-light: #9b8fe0;
   --brand-border: #d9d6f2;
   --brand-border-strong: #bfb9e8;
-  --on-brand: #e3e0f7; // text on brand backgrounds
+  --on-brand: #eeecfb; // secondary text on the banner, 4.5:1 or more over both ends of the gradient
   --on-accent: #ffffff; // text and icons on --brand and --gradient-brand (not --surface: that turns dark)
   --track: #ecebf6;
   --column-bg: #eeedf8; // a board column, a step darker than --bg so white cards stand out
