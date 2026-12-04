@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getBoard, saveBoard } from '../api/board';
 import type { ColumnType } from '../types/kanban';
 import { boardStorageKey } from '../utils/boardStorage';
+import { hasDraftText } from './boardDrafts';
 import { initialColumns, useBoardStore } from './boardStore';
 
 // Loads the signed-in user's board from the server and saves every change back, a moment after the
@@ -148,12 +149,24 @@ const saveWhenHidden = () => {
   void save(true);
 };
 
+// What the browser's own "Leave site?" message is for: closing or reloading the tab while the board
+// has changes that could not be saved, or text typed in a New task field has not been added. While a change only waits or is being sent there is nothing
+// to warn about: saveWhenHidden sends it as the tab goes away.
+function warnBeforeClosing(event: BeforeUnloadEvent) {
+  const state = useBoardSaveState.getState().state;
+  if ((isUnsaved() && (state === 'failed' || state === 'rejected')) || hasDraftText()) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
+
 export function startSync() {
   stopListening();
   unsubscribe = useBoardStore.subscribe((state) => {
     if (baseline !== null && state.columns !== baseline) scheduleSave();
   });
   document.addEventListener('visibilitychange', saveWhenHidden);
+  window.addEventListener('beforeunload', warnBeforeClosing);
   if (isUnsaved()) scheduleSave();
 }
 
@@ -161,6 +174,37 @@ function stopListening() {
   unsubscribe?.();
   unsubscribe = null;
   document.removeEventListener('visibilitychange', saveWhenHidden);
+  window.removeEventListener('beforeunload', warnBeforeClosing);
+}
+
+// True while a change waits to be sent, is being sent, or could not be saved.
+export function hasUnsavedChanges(): boolean {
+  return isUnsaved();
+}
+
+// True when leaving would lose something: a change that is not saved yet, or text typed in a New
+// task field and not added. The links check this before they step in.
+export function hasUnsavedWork(): boolean {
+  return isUnsaved() || hasDraftText();
+}
+
+const UNSAVED_REASON = 'Your latest changes could not be saved.';
+const DRAFT_REASON = 'You have text in a new task that has not been added.';
+
+// For leaving the board (a link, signing out). Tries to save what is waiting first. If it is saved
+// there is nothing to ask about, so the user is not bothered in the normal case. If something would
+// still be lost (the change cannot be saved because the server fails, refuses the board or the
+// session ended, or text typed in a New task field was not added) the user is asked once, with the
+// reasons in the question, and the answer says whether to leave. A browser that blocks the
+// question answers "stay". `action` is "Leave" or "Sign out".
+export async function confirmLeaveBoard(action: 'Leave' | 'Sign out'): Promise<boolean> {
+  if (!hasUnsavedWork()) return true;
+  if (isUnsaved()) await flushBoardSave();
+  const reasons: string[] = [];
+  if (isUnsaved()) reasons.push(UNSAVED_REASON);
+  if (hasDraftText()) reasons.push(DRAFT_REASON);
+  if (reasons.length === 0) return true;
+  return window.confirm(`${reasons.join(' ')} ${action} anyway?`);
 }
 
 // Saves a waiting change now and resolves when the server has answered. Called before signing out,

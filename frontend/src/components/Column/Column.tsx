@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSortable } from "@dnd-kit/react/sortable";
+import { clearDraft, reportDraft } from "../../store/boardDrafts";
 import { useBoardStore } from "../../store/boardStore";
 import { TaskCard } from "../TaskCard/TaskCard";
 
@@ -28,6 +29,12 @@ export const Column = ({ columnId, index }: Props) => {
   });
 
   const [inputValue, setInputValue] = useState("");
+
+  // Tells boardDrafts about text that has not been added yet, so leaving the page can ask first.
+  useEffect(() => {
+    reportDraft(columnId, inputValue);
+    return () => clearDraft(columnId);
+  }, [columnId, inputValue]);
 
   if (!column) return null;
 

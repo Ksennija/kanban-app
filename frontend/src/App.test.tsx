@@ -126,6 +126,75 @@ describe("App", () => {
       expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
     });
 
+    it("asks before leaving the board through the logo when the change cannot be saved", async () => {
+      localStorage.clear();
+      const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
+      const api = installFakeBoardApi(null, async (url) => {
+        if (url === "/api/me") return { ok: true, status: 200, json: async () => LOGGED_IN_ME.body };
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      renderAt("/board");
+      await userEvent.type((await screen.findAllByPlaceholderText("New task..."))[0], "Cannot be saved{Enter}");
+      api.answerNext(500);
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(confirmSpy).toHaveBeenCalledWith("Your latest changes could not be saved. Leave anyway?");
+      expect(screen.getByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
+      expect(screen.getByText("Cannot be saved")).not.toBeNull();
+
+      confirmSpy.mockReturnValue(true);
+      api.answerNext(500);
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+      ).not.toBeNull();
+    });
+
+    it("asks before leaving the board through the logo when text in a New task field has not been added", async () => {
+      localStorage.clear();
+      const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
+      installFakeBoardApi(null, async (url) => {
+        if (url === "/api/me") return { ok: true, status: 200, json: async () => LOGGED_IN_ME.body };
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      renderAt("/board");
+      const field = (await screen.findAllByPlaceholderText("New task..."))[0];
+      await userEvent.type(field, "Half written");
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(confirmSpy).toHaveBeenCalledWith("You have text in a new task that has not been added. Leave anyway?");
+      expect(screen.getByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
+      expect((screen.getAllByPlaceholderText("New task...")[0] as HTMLInputElement).value).toBe("Half written");
+
+      confirmSpy.mockReturnValue(true);
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+      ).not.toBeNull();
+    });
+
+    it("does not ask again after the text has been added as a task", async () => {
+      localStorage.clear();
+      const confirmSpy = jest.spyOn(window, "confirm").mockReturnValue(false);
+      installFakeBoardApi(null, async (url) => {
+        if (url === "/api/me") return { ok: true, status: 200, json: async () => LOGGED_IN_ME.body };
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      renderAt("/board");
+      await userEvent.type((await screen.findAllByPlaceholderText("New task..."))[0], "Now added{Enter}");
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+      ).not.toBeNull();
+    });
+
     it("keeps the last change when it leaves the board through the logo", async () => {
       localStorage.clear();
       const api = installFakeBoardApi(null, async (url) => {
