@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFakeBoardApi } from "../test/fakeBoardApi";
 import { initialColumns, useBoardStore } from "../store/boardStore";
@@ -150,15 +150,32 @@ describe("BoardPage", () => {
     expect(screen.queryByText("Ann task")).toBeNull();
   });
 
-  it("saves nothing after the page is gone, so a change never reaches the next user", async () => {
+  it("saves a change that is still waiting when the user leaves the page", async () => {
     const api = installFakeBoardApi(annsBoard);
     const view = await renderBoard(ann);
-    await addTask("Ann column", "Unsaved");
+    await addTask("Ann column", "Just before leaving");
+    expect(api.puts()).toHaveLength(0);
 
     view.unmount();
+
+    await waitFor(() => expect(api.puts()).toHaveLength(1));
+    expect(JSON.stringify(api.getBoard())).toContain("Just before leaving");
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(api.puts()).toHaveLength(1);
+  });
+
+  it("never sends one user's waiting change when the page is given another user", async () => {
+    const api = installFakeBoardApi(annsBoard);
+    const view = await renderBoard(ann);
+    await addTask("Ann column", "Ann's unsaved change");
+    api.setBoard(bobsBoard);
+
+    view.rerender(<BoardPage user={bob} />);
+    await screen.findByText("Bob task");
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
     expect(api.puts()).toHaveLength(0);
+    expect(api.getBoard()).toEqual(bobsBoard);
   });
 
   it("says Could not save and keeps the board when saving fails", async () => {

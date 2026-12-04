@@ -1,5 +1,5 @@
 import { jest } from "@jest/globals";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { apiFetch } from "./api/http";
@@ -96,6 +96,53 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /sign in/i })).not.toBeNull();
   });
 
+  describe("a signed-in user and the landing page", () => {
+    it("sees the landing page at / under their navigation bar, with a way to the board", async () => {
+      mockApi({ "GET /api/me": [LOGGED_IN_ME] });
+
+      renderAt("/");
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+      ).not.toBeNull();
+      expect(screen.getByRole("button", { name: /sign out/i })).not.toBeNull();
+      expect(screen.getByRole("link", { name: "Go to the board" })).not.toBeNull();
+      expect(screen.queryByRole("link", { name: "Get started" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "I already have an account" })).toBeNull();
+      expect(screen.getAllByRole("main")).toHaveLength(1);
+    });
+
+    it("gets to the landing page from the logo on the board, and back with Go to the board", async () => {
+      mockApi({ "GET /api/me": [LOGGED_IN_ME] });
+      renderAt("/board");
+      await screen.findByRole("heading", { level: 1, name: "Board" });
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." }),
+      ).not.toBeNull();
+
+      await userEvent.click(screen.getByRole("link", { name: "Go to the board" }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Board" })).not.toBeNull();
+    });
+
+    it("keeps the last change when it leaves the board through the logo", async () => {
+      localStorage.clear();
+      const api = installFakeBoardApi(null, async (url) => {
+        if (url === "/api/me") return { ok: true, status: 200, json: async () => LOGGED_IN_ME.body };
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      renderAt("/board");
+      await userEvent.type((await screen.findAllByPlaceholderText("New task..."))[0], "Just before leaving{Enter}");
+
+      await userEvent.click(screen.getByRole("link", { name: "Kanban" }));
+      await screen.findByRole("heading", { level: 1, name: "Organise your work, one card at a time." });
+
+      await waitFor(() => expect(api.puts()).toHaveLength(1));
+      expect(JSON.stringify(api.getBoard())).toContain("Just before leaving");
+    });
+  });
+
   it("goes back to the landing page from the logo on the sign in page", async () => {
     mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
     renderAt("/signin");
@@ -130,7 +177,7 @@ describe("App", () => {
     expect(screen.queryByRole("heading", { name: /sign in/i })).toBeNull();
   });
 
-  it.each(["/", "/signin", "/signup"])("sends a signed-in user opening %s to the Board page", async (path) => {
+  it.each(["/signin", "/signup"])("sends a signed-in user opening %s to the Board page", async (path) => {
     mockApi({ "GET /api/me": [LOGGED_IN_ME] });
 
     renderAt(path);

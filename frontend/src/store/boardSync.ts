@@ -170,6 +170,16 @@ export async function flushBoardSave(): Promise<void> {
   await save();
 }
 
+// Leaves the board page: saves a change that is still waiting, then stops. The page opened again
+// before the save was answered has started a newer sync, which is left alone. Only for the same
+// user's page going away: a save goes out with the current session, so it must never be used when
+// another user could be signed in (then use stopSync).
+export async function endSync(): Promise<void> {
+  const mine = generation;
+  await flushBoardSave();
+  if (mine === generation) stopSync();
+}
+
 export function stopSync() {
   generation += 1;
   stopListening();

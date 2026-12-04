@@ -28,8 +28,13 @@ const PREVIEW = [
 
 // The page at / for visitors who are not signed in, as in frontend/design/landing.html. The
 // navigation bar above it (from App) brings the logo and the Sign up and Sign in links, so the
-// buttons here are named differently and no two links on the page share a name.
-export default function LandingPage() {
+// buttons here are named differently and no two links on the page share a name. A signed-in user
+// reaches the page through the logo and gets one button back to the board.
+type LandingPageProps = {
+  signedIn?: boolean; // a signed-in user gets a way back to the board instead of sign up and sign in
+};
+
+export default function LandingPage({ signedIn = false }: LandingPageProps) {
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -41,12 +46,20 @@ export default function LandingPage() {
             things stand. Your board is saved to your account, so it is there on every device.
           </p>
           <div className={styles.actions}>
-            <Link to="/signup" className={styles.button}>
-              Get started
-            </Link>
-            <Link to="/signin" className={`${styles.button} ${styles.ghost}`}>
-              I already have an account
-            </Link>
+            {signedIn ? (
+              <Link to="/board" className={styles.button}>
+                Go to the board
+              </Link>
+            ) : (
+              <>
+                <Link to="/signup" className={styles.button}>
+                  Get started
+                </Link>
+                <Link to="/signin" className={`${styles.button} ${styles.ghost}`}>
+                  I already have an account
+                </Link>
+              </>
+            )}
           </div>
         </div>
         <div
@@ -80,10 +93,17 @@ export default function LandingPage() {
       </section>
 
       <section className={styles.cta}>
-        <h2 className={styles.ctaTitle}>Ready to get organised?</h2>
-        <p className={styles.ctaText}>Create an account and start your first board.</p>
-        <Link to="/signup" className={`${styles.button} ${styles.light}`}>
-          Create an account
+        <h2 className={styles.ctaTitle}>
+          {signedIn ? "Your board is waiting" : "Ready to get organised?"}
+        </h2>
+        <p className={styles.ctaText}>
+          {signedIn ? "Pick up where you left off." : "Create an account and start your first board."}
+        </p>
+        <Link
+          to={signedIn ? "/board" : "/signup"}
+          className={`${styles.button} ${styles.light}`}
+        >
+          {signedIn ? "Open your board" : "Create an account"}
         </Link>
       </section>
     </main>
