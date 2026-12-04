@@ -79,7 +79,7 @@
   background: var(--brand);
   border: 1px solid var(--brand);
   border-radius: var(--radius-sm);
-  color: var(--surface);
+  color: var(--on-accent);
   font-weight: var(--weight-bold);
   text-decoration: none;
 
@@ -208,7 +208,7 @@
   background: var(--gradient-brand);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-button);
-  color: var(--surface);
+  color: var(--on-accent);
   text-align: center;
 
   @include m.breakpoint-down(bp.$bp-md) {

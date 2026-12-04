@@ -45,7 +45,7 @@
   width: 34px;
   height: 34px;
   background: var(--brand);
-  color: var(--surface);
+  color: var(--on-accent);
   border-radius: var(--radius-sm);
 }
 
@@ -191,18 +191,18 @@
 .primary {
   background: var(--brand);
   border-color: var(--brand);
-  color: var(--surface);
+  color: var(--on-accent);
   box-shadow: var(--shadow-button);
 
   &:hover:not(:disabled) {
     background: var(--brand-hover);
     border-color: var(--brand-hover);
-    color: var(--surface);
+    color: var(--on-accent);
   }
 }
 
 .primary.active {
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 .error {

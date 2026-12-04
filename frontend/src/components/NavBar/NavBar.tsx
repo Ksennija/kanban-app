@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { APP_NAME } from "../../config";
 import { logoutUser, type CurrentUser } from "../../api/session";
 import { confirmLeaveBoard, hasUnsavedWork } from "../../store/boardSync";
+import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import styles from "./NavBar.module.scss";
 
 type NavBarProps = { user: CurrentUser | null; onLoggedOut?: () => void };
@@ -124,6 +125,7 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
                 ))}
               </div>
               <div className={styles.actions}>
+                <ThemeToggle />
                 <button
                   type="button"
                   className={styles.action}
@@ -142,6 +144,7 @@ export default function NavBar({ user, onLoggedOut }: NavBarProps) {
           ) : (
             <>
               <div className={styles.actions}>
+                <ThemeToggle />
                 <NavLink
                   to="/signin"
                   className={({ isActive }) =>

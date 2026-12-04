@@ -367,6 +367,51 @@ describe("NavBar when signed in", () => {
   });
 });
 
+describe("NavBar and the theme button", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("has the Dark mode button in the signed-out bar", () => {
+    renderAt("/signin");
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("button", { name: "Dark mode" })).not.toBeNull();
+  });
+
+  it("has the Dark mode button in the signed-in bar, next to Sign out", () => {
+    render(
+      <MemoryRouter initialEntries={["/board"]}>
+        <NavBar user={{ email: "user@example.com" }} />
+      </MemoryRouter>,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("button", { name: "Dark mode" })).not.toBeNull();
+    expect(within(nav).getByRole("button", { name: "Sign out" })).not.toBeNull();
+  });
+
+  it("has the button inside the navigation that the phone menu opens", () => {
+    renderAt("/signin");
+
+    const panel = screen.getByRole("navigation", { name: "Main" });
+    const menuButton = screen.getByRole("button", { name: "Toggle navigation" });
+    expect(panel.id).toBe(menuButton.getAttribute("aria-controls"));
+    expect(panel.contains(screen.getByRole("button", { name: "Dark mode" }))).toBe(true);
+  });
+
+  it("switches the theme from the bar", async () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    renderAt("/signin");
+
+    await userEvent.click(screen.getByRole("button", { name: "Dark mode" }));
+
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.clear();
+  });
+});
+
 describe("NavBar mobile menu", () => {
   function renderMenu() {
     render(

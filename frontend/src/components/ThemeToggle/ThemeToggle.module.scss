@@ -1,0 +1,48 @@
+@use "../../styles/breakpoints" as bp;
+@use "../../styles/mixins" as m;
+
+// A button for the navigation bar's actions, with the look of the bar's other buttons. On a wide
+// screen it is a square with just the moon or sun; in the phone menu it is a full-width button with
+// its name written out, like Sign out under it.
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--soft);
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: 100%;
+    height: auto;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+}
+
+// The written name: only in the phone menu. The button's accessible name is the same either way.
+.label {
+  display: none;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    display: inline;
+  }
+}

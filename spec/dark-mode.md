@@ -28,7 +28,7 @@ The app has one theme, light indigo. Every colour in the components already come
 - **No flash:** an inline script in `index.html`, before the app loads, sets `data-theme` on `<html>` from the saved choice (`localStorage` key `kanban-theme`, `"light"` or `"dark"`), else from `matchMedia("(prefers-color-scheme: dark)")`. It never throws (`localStorage` can be blocked).
 - **`frontend/src/utils/theme.ts`** (pure): `type Theme = "light" | "dark"`, `resolveTheme(saved, prefersDark)` (a valid saved value wins, anything else follows the device), `otherTheme(theme)`.
 - **`frontend/src/components/ThemeToggle/ThemeToggle.tsx`** (+ `.module.scss`, `.test.tsx`): a button with the accessible name "Dark mode" and `aria-pressed` (true in dark); the moon or sun is `aria-hidden`. It reads the theme from `<html data-theme>`, switches it, and saves the choice (reads and writes wrapped so a blocked `localStorage` only means the choice is not remembered). While nothing is saved it follows device changes.
-- **`NavBar`**: the toggle sits in the actions area, in both the signed-in and signed-out bar, and in the phone menu.
+- **`NavBar`**: the toggle sits in the actions area, in both the signed-in and signed-out bar, and in the phone menu. In the phone menu it is a full-width button with the words "Dark mode" next to the icon (on a wide screen only the icon shows); the accessible name is "Dark mode" either way.
 - No change to spacing, radii, type or layout. The static templates in `frontend/design/` are left as they are.
 
 ## Error cases
